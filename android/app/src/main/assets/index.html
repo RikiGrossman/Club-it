@@ -96,6 +96,12 @@ h2{font-size:22px;margin:18px 0 6px}
 .form .btn.lite{margin-top:8px}
 .mine .go{grid-column:1/-1;margin-top:6px}
 .ver{margin-top:18px;text-align:center}
+.num{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.num b{font-size:17px;font-weight:700;letter-spacing:.5px;direction:ltr;unicode-bidi:isolate;user-select:all;-webkit-user-select:all}
+.num .lbl{font-size:13px;color:var(--mute)}
+.mini{height:32px;border:1.5px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer}
+#toast{position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:50}
+#toast[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.sw span,.sw span::after{transition:none}}
 </style>
 </head>
@@ -134,7 +140,17 @@ h2{font-size:22px;margin:18px 0 6px}
       <form id="addform">
         <input type="hidden" id="m-id">
         <label for="m-name">מה זה</label>
-        <input class="fld" id="m-name" required placeholder="למשל: תו BuyMe, שובר שופרסל">
+        <input class="fld" id="m-name" required placeholder="למשל: תו מולטיפאס, שובר שופרסל">
+        <label for="m-kind">סוג</label>
+        <select class="fld" id="m-kind">
+          <option value="">שובר, תו או כרטיס אחר</option>
+          <option value="multipass">מולטיפאס</option>
+        </select>
+        <label for="m-num">מספר הקופון או הכרטיס (לא חובה)</label>
+        <input class="fld" id="m-num" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="המספר המלא שעל הכרטיס או בהודעה">
+        <label for="m-code">CVV (לא חובה, רק אם נדרש)</label>
+        <input class="fld" id="m-code" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="הקוד הקצר שעל הכרטיס, אם יש">
+        <p class="small">המספרים נשמרים רק בטלפון הזה, כמו שאר הקופונים.</p>
         <label for="m-bal">יתרה (₪)</label>
         <input class="fld" id="m-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="כמה כסף נשאר בקופון">
         <label for="m-stores">איפה אפשר לממש (אפשר כמה, עם פסיק)</label>
@@ -152,6 +168,7 @@ h2{font-size:22px;margin:18px 0 6px}
     <p class="count" id="mcnt"></p>
     <div class="list" id="mlist"></div>
   </section>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
 
   <section class="view" id="v-clubs" hidden>
     <h2>המועדונים שלי</h2>
@@ -403,10 +420,21 @@ const expired=m=>m.exp&&m.exp<today();
 const fmtDate=d=>d?d.split("-").reverse().join("."):"";
 function mineMatch(q){
   const words=q.split(" ");
-  return store.mine.filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||""));return words.every(w=>h.includes(w))})
+  return store.mine.filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+(isMP(m)?" מולטיפאס מולטיפס multipass":"")+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))})
     .sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
 }
 const safeLink=u=>/^https?:\/\/[^\s]+$/i.test(u||"");
+/* מולטיפאס: דף בדיקת היתרה הרשמי (נבדק ב-13.12.2026, מבקש רק את מספר הכרטיס המלא) */
+const MP_BAL="https://multipass.co.il/GetBalance";
+const isMP=m=>m.kind==="multipass"||/מולטיפ|multipass/i.test(m.name||"");
+const cleanNum=v=>String(v||"").trim().replace(/\s+/g," ");
+const fmtNum=v=>/^[\d\s-]+$/.test(v)&&v.replace(/\D/g,"").length>6?v.replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 "):v;
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,1800);}
+function copyText(t){
+  const fallback=()=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();
+    let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();toast(ok?"הועתק":"לא הצלחתי להעתיק. אפשר ללחוץ לחיצה ארוכה על המספר");};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast("הועתק"),fallback);else fallback();
+}
 function mineCard(m){
   const st=(m.stores||[]).join(", ");
   const used=m.bal!==""&&Number(m.bal)<=0;
@@ -415,9 +443,12 @@ function mineCard(m){
     <div class="meta">${tag}${m.exp?`<span class="tag t-pl">עד ${esc(fmtDate(m.exp))}</span>`:""}</div>
     <h3 class="brand">${esc(m.name)}</h3>
     ${st?`<p class="what">מממשים ב: ${esc(st)}</p>`:""}
+    ${m.num?`<div class="num"><span class="lbl">מספר</span><b>${esc(fmtNum(m.num))}</b><button class="mini" type="button" data-copy="num" data-cid="${m.id}">העתקה</button></div>`:""}
+    ${m.code?`<div class="num"><span class="lbl">CVV</span><b data-code="${m.id}">•••</b><button class="mini" type="button" data-reveal="${m.id}">הצגה</button><button class="mini" type="button" data-copy="code" data-cid="${m.id}">העתקה</button></div>`:""}
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
   </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"יתרה"}</small></div>
-  ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}</article>`;
+  ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}
+  ${isMP(m)?`<a class="go" href="${MP_BAL}" target="_blank" rel="noopener">בדיקת יתרה באתר מולטיפאס ←</a>`:""}</article>`;
 }
 function renderMine(){
   const list=store.mine.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
@@ -443,18 +474,28 @@ $("#addform").addEventListener("submit",e=>{
   const data={name,
     stores:$("#m-stores").value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean),
     bal:$("#m-bal").value===""?"":Math.max(0,Number($("#m-bal").value)),
-    link,exp:$("#m-exp").value||"",note:$("#m-note").value.trim()};
+    link,exp:$("#m-exp").value||"",note:$("#m-note").value.trim(),
+    kind:$("#m-kind").value,num:cleanNum($("#m-num").value),code:cleanNum($("#m-code").value)};
   const id=$("#m-id").value;
   const old=id&&store.mine.find(x=>x.id===id);
   if(old)Object.assign(old,data);else store.mine.push({id:Date.now().toString(36),...data});
   save();resetForm();renderMine();
 });
 $("#m-cancel").addEventListener("click",resetForm);
+$("#m-name").addEventListener("input",()=>{if(/מולטיפ|multipass/i.test($("#m-name").value))$("#m-kind").value="multipass"});
+/* העתקה והצגת קוד, גם ברשימה וגם בחיפוש */
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-copy]"),r=e.target.closest("[data-reveal]");
+  if(c){const m=store.mine.find(x=>x.id===c.dataset.cid);if(m)copyText(c.dataset.copy==="code"?m.code:String(m.num).replace(/\s+/g,""));}
+  if(r){const m=store.mine.find(x=>x.id===r.dataset.reveal);const b=r.closest("article").querySelector(`[data-code="${r.dataset.reveal}"]`);
+    if(m&&b){const hid=b.textContent==="•••";b.textContent=hid?m.code:"•••";r.textContent=hid?"הסתרה":"הצגה";}}
+});
 $("#mlist").addEventListener("click",e=>{
   const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
   if(ed){const m=store.mine.find(x=>x.id===ed.dataset.edit);
     $("#m-id").value=m.id;$("#m-name").value=m.name;$("#m-bal").value=m.bal;$("#m-stores").value=(m.stores||[]).join(", ");
     $("#m-link").value=m.link||"";$("#m-exp").value=m.exp||"";$("#m-note").value=m.note||"";
+    $("#m-kind").value=isMP(m)?"multipass":"";$("#m-num").value=m.num||"";$("#m-code").value=m.code||"";
     $("#formtitle").textContent="עריכת "+m.name;$("#m-cancel").hidden=false;$("#addbox").open=true;
     $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();}
   if(s){const m=store.mine.find(x=>x.id===s.dataset.save);const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();}
