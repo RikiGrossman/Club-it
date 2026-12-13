@@ -1,0 +1,53 @@
+plugins {
+    id "com.android.application"
+}
+
+// Version comes from the cloud build (run number), so every APK is newer than the last.
+def buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace "com.baktana.clubit"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.baktana.clubit"
+        minSdk 26
+        targetSdk 35
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        // A fixed key, so a new version installs over the old one and keeps the data on the phone.
+        // GitHub secrets win if set; otherwise the key committed in android/signing (see its README).
+        fixed {
+            if (System.getenv("KEYSTORE_FILE")) {
+                storeFile file(System.getenv("KEYSTORE_FILE"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            } else {
+                storeFile rootProject.file("signing/clubit.keystore")
+                storePassword "clubit-public"
+                keyAlias "clubit"
+                keyPassword "clubit-public"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

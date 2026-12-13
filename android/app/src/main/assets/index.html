@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Club it</title>
+<meta name="claude:search" content="Club it is a Hebrew, phone-first coupon wallet that gathers benefits from credit card, bank and workplace clubs in one place. You search by store name, browse an entertainment section of shows, concerts and attractions, and choose which clubs to show in settings. Each benefit is a tear-off coupon card with its price, saving and a link to the club's redemption page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, a wallet you open in a queue at the till.
+   IDEA: a coupon book — each benefit is a tear-off coupon with a perforated edge.
+   PICTURE: the working search and coupon stack itself, at the top.
+   COLOUR and TYPE: warm paper white, deep ink, tomato accent; club colours on chips. Rubik.
+   LAYOUT: one column, sticky search, bottom tab bar like a phone app. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ee,#15130f);--card:light-dark(#fff,#211e19);--ink:light-dark(#1b1916,#f3efe8);
+--mute:light-dark(#6b655c,#a9a296);--line:light-dark(#e4ddd2,#3a352d);--acc:light-dark(#e0442b,#ff6b52);
+--acc2:light-dark(#fde6e1,#3a1f19);--cal:light-dark(#0a7d55,#3fd19a);--calbg:light-dark(#dcf3e9,#133326);
+--htz:light-dark(#111,#6ff0c6);--htzbg:light-dark(#c9f7e7,#10302a);--pw:light-dark(#c8102e,#ff7a8a);--pwbg:light-dark(#fde3e6,#3a1419)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{padding:calc(14px + env(safe-area-inset-top)) 16px 4px;max-width:760px;margin:auto}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.5px}
+h1 b{color:var(--acc)}
+.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+main{max-width:760px;margin:auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px}
+.sbox{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:0 14px;height:54px}
+.sbox input{flex:1;border:0;background:none;color:inherit;font:inherit;font-size:18px;outline:none;height:100%}
+.sbox svg{flex:none;width:22px;height:22px}
+.x{border:0;background:none;color:var(--mute);font-size:22px;width:44px;height:44px;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;height:40px;font:inherit;font-size:15px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.count{color:var(--mute);font-size:14px;margin:8px 2px}
+.list{display:grid;gap:12px}
+.cp{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--card);border-radius:14px;position:relative;box-shadow:0 1px 0 var(--line),0 6px 16px -12px #0005}
+.cp .l{padding:14px 16px 12px}
+.cp .r{border-inline-start:2px dashed var(--line);padding:12px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:96px;position:relative}
+.cp .r::before,.cp .r::after{content:"";position:absolute;inset-inline-start:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+.cp .r::before{top:-10px}.cp .r::after{bottom:-10px}
+.brand{font-weight:700;font-size:18px;line-height:1.25;margin:6px 0 2px}
+.what{color:var(--mute);font-size:15px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.tag{font-size:13px;border-radius:6px;padding:2px 8px;font-weight:500;white-space:nowrap}
+.t-pw{background:var(--pwbg);color:var(--pw)}.pts{background:var(--pwbg);color:var(--pw);font-weight:700;font-size:13px;border-radius:6px;padding:1px 7px;margin-top:4px;white-space:nowrap}
+.t-cal{background:var(--calbg);color:var(--cal)}.t-htz{background:var(--htzbg);color:var(--htz)}
+.t-pl{color:var(--mute);background:none;padding:0}
+.price{font-size:24px;font-weight:800;white-space:nowrap;line-height:1.1}
+.was{color:var(--mute);text-decoration:line-through;font-size:14px;white-space:nowrap}
+.off{background:var(--acc2);color:var(--acc);font-weight:700;font-size:13px;border-radius:6px;padding:1px 7px;margin-top:4px;white-space:nowrap}
+.mem{font-size:14px;font-weight:600;line-height:1.3}
+.go{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;height:44px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+.empty{text-align:center;padding:40px 10px;color:var(--mute)}
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:9;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:500}
+nav.tabs a svg{width:24px;height:24px}
+nav.tabs a[aria-current=page]{color:var(--acc)}
+.club{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.club h3{margin:0;font-size:20px}
+.club p{margin:8px 0 0;color:var(--mute);font-size:15px}
+.club a{color:var(--acc);font-weight:600}
+.club ul{margin:10px 0 0;padding-inline-start:18px;font-size:15px}
+.club li{margin:4px 0}
+.sw{position:relative;width:56px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s}
+.sw span::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0004}
+.sw input:checked+span{background:var(--acc)}
+.sw input:checked+span::after{transform:translateX(-24px)}
+.sw input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+h2{font-size:22px;margin:18px 0 6px}
+.small{font-size:13px;color:var(--mute)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.view[hidden]{display:none}
+.mine{background:var(--card);border-radius:14px;padding:14px 16px;border:2px solid var(--acc);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.mine .bal{font-size:24px;font-weight:800;white-space:nowrap;text-align:center}
+.mine .bal small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.mine .acts{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.mine .acts input{width:110px}
+.t-mine{background:var(--acc2);color:var(--acc)}.t-old{background:var(--line);color:var(--mute)}
+.sec{font-size:15px;font-weight:700;margin:14px 2px 8px}
+.form{background:var(--card);border-radius:14px;padding:4px 16px 14px;margin-bottom:14px}
+.form summary{font-weight:700;padding:12px 0;cursor:pointer}
+.form label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+.fld{width:100%;height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;padding:0 12px}
+.btn{height:44px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;padding:0 16px;cursor:pointer}
+.btn.lite{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.btn.del{background:none;color:var(--acc);border:1.5px solid var(--acc)}
+.form .btn{width:100%;margin-top:14px}
+.form .btn.lite{margin-top:8px}
+.mine .go{grid-column:1/-1;margin-top:6px}
+.ver{margin-top:18px;text-align:center}
+@media (prefers-reduced-motion:reduce){.sw span,.sw span::after{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Club <b>it</b></h1>
+  <p class="sub" id="sub">כל ההטבות שלך במקום אחד</p>
+</header>
+<main>
+  <section class="view" id="v-search">
+    <div class="bar">
+      <label class="sbox" for="q">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>
+        <input id="q" type="search" placeholder="איפה קונים? למשל אדידס, שופרסל" autocomplete="off" enterkeyhint="search">
+        <button class="x" id="clr" type="button" aria-label="ניקוי" hidden>×</button>
+      </label>
+      <div class="chips" id="cats"></div>
+    </div>
+    <p class="count" id="cnt"></p>
+    <div class="list" id="res"></div>
+  </section>
+
+  <section class="view" id="v-fun" hidden>
+    <h2>בילויים</h2>
+    <p class="small">הצגות, הופעות, אטרקציות, קולנוע וספא מהמועדונים שבחרת.</p>
+    <div class="chips" id="funcats"></div>
+    <p class="count" id="fcnt"></p>
+    <div class="list" id="fres"></div>
+  </section>
+
+  <section class="view" id="v-mine" hidden>
+    <h2>הקופונים שלי</h2>
+    <p class="small">שוברים, תווים וכרטיסים שכבר קנית, עם היתרה שנשארה. הם נשמרים רק בטלפון הזה, ומופיעים בחיפוש כשמחפשים חנות שאפשר לממש בה אותם.</p>
+    <details class="form" id="addbox">
+      <summary id="formtitle">+ הוספת קופון</summary>
+      <form id="addform">
+        <input type="hidden" id="m-id">
+        <label for="m-name">מה זה</label>
+        <input class="fld" id="m-name" required placeholder="למשל: תו BuyMe, שובר שופרסל">
+        <label for="m-bal">יתרה (₪)</label>
+        <input class="fld" id="m-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="כמה כסף נשאר בקופון">
+        <label for="m-stores">איפה אפשר לממש (אפשר כמה, עם פסיק)</label>
+        <input class="fld" id="m-stores" placeholder="למשל: שופרסל, אדידס, רמי לוי">
+        <label for="m-link">קישור למימוש (לא חובה)</label>
+        <input class="fld" id="m-link" type="url" inputmode="url" dir="ltr" placeholder="https://...">
+        <label for="m-exp">בתוקף עד (לא חובה)</label>
+        <input class="fld" id="m-exp" type="date">
+        <label for="m-note">הערה (לא חובה)</label>
+        <input class="fld" id="m-note" placeholder="למשל: קוד הקופון נמצא במייל">
+        <button class="btn" type="submit" id="m-submit">שמירה</button>
+        <button class="btn lite" type="button" id="m-cancel" hidden>ביטול</button>
+      </form>
+    </details>
+    <p class="count" id="mcnt"></p>
+    <div class="list" id="mlist"></div>
+  </section>
+
+  <section class="view" id="v-clubs" hidden>
+    <h2>המועדונים שלי</h2>
+    <p class="small">מה שמכובה כאן לא יופיע בחיפוש ובבילויים.</p>
+    <div id="clublist"></div>
+    <p class="small">הנתונים נאספו מהעמודים הפתוחים של המועדונים ב-10 וב-11 בדצמבר 2026. מחירים ומלאי משתנים, אז כדאי לבדוק באתר לפני שקונים.</p>
+    <p class="small ver" id="ver"></p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="ניווט">
+  <a href="#search" data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>חיפוש חנות</a>
+  <a href="#fun" data-v="fun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z" transform="translate(0 2)"/><path d="M14 6v2m0 3v2m0 3v2"/></svg>בילויים</a>
+  <a href="#mine" data-v="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M9 7v10" stroke-dasharray="2 2"/></svg>הקופונים שלי</a>
+  <a href="#clubs" data-v="clubs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>המועדונים שלי</a>
+</nav>
+
+<script>
+{
+/* ===== מועדונים. להוספת מועדון: להוסיף כאן שורה, ואז הטבות ב-DATA עם אותו מזהה ===== */
+const CLUBS={
+  cal:{name:"כאל",cls:"t-cal",site:"https://www.cal-online.co.il/benefits/",
+    about:"הטבות של כרטיסי כאל. רוב ההטבות פתוחות לכולם באתר, בלי כניסה.",
+    links:[["חנות החוויות של כאל","https://www.cal-store.co.il/"],["שוברים דיגיטליים (קונים באפליקציית כאל)","https://www.cal-online.co.il/service-and-support/cal4u/digital-vouchers/"],["הטבות קניות אונליין","https://www.cal-online.co.il/benefits/shoppingonline/"],["הטבות לטסים לחו\"ל","https://www.cal-online.co.il/goingabroad/abroad-benefits/"]]},
+  htz:{name:"הייטקזון",cls:"t-htz",site:"https://www.htzone.co.il/",
+    about:"מועדון הצרכנות דרך מקום העבודה. רשימת ההטבות פתוחה, אבל המחיר עצמו מופיע רק אחרי כניסת מנויים.",
+    links:[["שוברים ותווי קנייה","https://www.htzone.co.il/sale/1147"],["אטרקציות לכל המשפחה","https://www.htzone.co.il/sale/221"],["מה מקבלים עם PRO²","https://www.htzone.co.il/%D7%9C%D7%A7%D7%95%D7%97-PRO"],["טיסות ומלונות (TripZone)","https://tripzone.htzone.co.il"]]},
+  poalim:{name:"פועלים וונדר",cls:"t-pw",site:"https://www.bankhapoalim.co.il/poalim-wonder",
+    about:"מועדון ההטבות של בנק הפועלים ללקוחות עם כרטיס אשראי של הבנק. משלמים בכסף ובנקודות שצוברים מהחיובים בכרטיס. מממשים רק באפליקציית Wonder, וההטבות מתחלפות כל הזמן.",
+    links:[["עמוד פועלים וונדר","https://www.bankhapoalim.co.il/poalim-wonder"],["הורדת אפליקציית Wonder","https://www.bankhapoalim.co.il/poalim-wonder/app"]]}
+};
+const CATS={shop:"קניות ותווים",food:"אוכל",fun:"בילויים",spa:"ספא",travel:"חופשות"};
+const FUN={all:"הכל",show:"הצגות",music:"הופעות וסטנדאפ",attr:"אטרקציות",culture:"קולנוע ומוזיאונים",spa:"ספא ופינוק"};
+
+const PW="https://www.bankhapoalim.co.il/poalim-wonder",CS="https://www.cal-store.co.il/product.php?pid=",VO="https://www.cal-online.co.il/service-and-support/cal4u/digital-vouchers/",H="https://www.htzone.co.il/item/";
+/* ===== הטבות. כל שורה: [מועדון, חנות/מותג, מה מקבלים, מחיר, במקום, קטגוריה, מקום, קישור, מילים נוספות לחיפוש, הערה] ===== */
+const DATA=[
+["cal","Golf Group","שובר דיגיטלי 200 ₪",159,200,"shop","","V","גולף golf"],
+["cal","Terminal X","שובר דיגיטלי 300 ₪",265,300,"shop","","V","טרמינל איקס terminalx"],
+["cal","Terminal X","שוברים בחנות החוויות, החל מ-",134,150,"shop","",CS+"3D100BBF-F050-40B0-936A-94BAC59DB123","טרמינל איקס terminalx"],
+["cal","IL Makiage","תו קנייה 200 ₪",159,200,"shop","","V","איל מקיאז' איפור makeup"],
+["cal","Food Appeal","שובר דיגיטלי 200 ₪",139,200,"food","","V","פוד אפיל מסעדות"],
+["cal","papaya","שובר דיגיטלי 150 ₪",125,150,"shop","","V","פפאיה"],
+["cal","Dream Card","שובר דיגיטלי 200 ₪",159,200,"shop","","V","דרים קארד nike נייקי"],
+["cal","המשביר","שובר דיגיטלי 180 ₪",139,180,"shop","","V","משביר לצרכן mashbir"],
+["cal","YOLO","תו קנייה 200 ₪",165,200,"shop","","V","יולו"],
+["cal","סינמה סיטי","חבילה זוגית לסרט",109,149.8,"fun:culture","","V","cinema city קולנוע סרט"],
+["cal","סינמה סיטי","כרטיס לסרט",41,49.9,"fun:culture","",CS+"0F3920DB-CF23-483E-9C7D-EF769189706E","cinema city קולנוע סרט"],
+["cal","הולמס פלייס ספא","עיסוי 50 דקות",195,290,"spa","","V","holmes place עיסוי"],
+["cal","adidas","שובר דיגיטלי 200 ₪",175,200,"shop","","V","אדידס"],
+["cal","Steve Madden","שובר דיגיטלי 200 ₪",165,200,"shop","","V","סטיב מאדן נעליים"],
+["cal","Nine West","שובר דיגיטלי 200 ₪",165,200,"shop","","V","ניין ווסט נעליים"],
+["cal","מגה ספורט","שובר דיגיטלי 200 ₪",165,200,"shop","","V","mega sport"],
+["cal","ריקושט","שובר דיגיטלי 200 ₪",165,200,"shop","","V","ricochet"],
+["cal","נאות","שובר דיגיטלי 200 ₪",160,200,"shop","","V","naot נעליים"],
+["cal","גלי","שובר דיגיטלי 200 ₪",169,200,"shop","","V","gali נעליים"],
+["cal","BabyStar","שובר דיגיטלי 400 ₪",325,400,"shop","","V","בייבי סטאר תינוקות"],
+["cal","Oshi Oshi","שובר דיגיטלי 200 ₪",174,200,"food","","V","אושי אושי סושי מסעדה"],
+["cal","Femina","שובר דיגיטלי 200 ₪",155,200,"shop","","V","פמינה הלבשה"],
+["cal","תו פלוס","שובר דיגיטלי 500 ₪",475,500,"shop","","V","tav plus תו הזהב"],
+["cal","ורדינון, נעמן, הום סטייל","תו קנייה 200 ₪",159,200,"shop","","V","nv group לבית"],
+["cal","ורדינון, נעמן, הום סטייל ועוד","NV GIFT CARD 300 ₪, החל מ-",249,300,"shop","",CS+"B530444A-83C7-4F7B-A527-5E9D5CB51AA7","nv group בוניטה אפרודיטה מגנוליה לבית"],
+["cal","H&O, OshKosh, Carter's","תו קנייה 200 ₪",165,200,"shop","","V","אייץ' אנד או אושקוש קרטרס ילדים"],
+["cal","Vans","שובר דיגיטלי 200 ₪",169,200,"shop","","V","ואנס נעליים"],
+["cal","The North Face","שובר דיגיטלי 200 ₪",169,200,"shop","","V","נורת' פייס"],
+["cal","אפרודיטה","שובר דיגיטלי 150 ₪",110,150,"shop","","V","afrodita"],
+["cal","SpaPlus","שובר דיגיטלי 250 ₪",209,250,"spa","","V","ספא פלוס"],
+["cal","Good Pharm","שוברים, החל מ-",93,100,"shop","",CS+"436233A7-6E88-425B-AFBC-94E90E5D4C6A","גוד פארם פארם"],
+["cal","FRAME","שוברים, החל מ-",135,150,"shop","",CS+"B0BB7845-9299-454D-A5FD-EE1850EFBBCF","פריים"],
+["cal","Tommy Hilfiger","מעיל",279,599,"shop","",CS+"AC9F973E-EC3B-4045-89DC-CA344C157B25","טומי הילפיגר"],
+["cal","סטימצקי נתב\"ג","כרית",55,119,"shop","נתב\"ג",CS+"BAF77014-922D-4554-B5BF-FF9FA73FA92B","steimatzky"],
+["cal","גולדה","4 סופגניות",42,45,"food","",CS+"771FA68D-9ECD-4742-BA8D-149CE0B5D218","golda גלידה חנוכה"],
+["cal","SHEMO","קונדיטוריות, החל מ-",43,50,"food","",CS+"C45891BB-863A-47F5-B82A-B9B0F526710E","שמו קונדיטוריה"],
+["cal","Lupa","90 ₪ הנחה על אלבום תמונות","","","shop","אונליין","https://www.cal-online.co.il/benefits/shoppingonline/","לופה אלבום"],
+["cal","Cal.Travel","10% הנחה על אטרקציות בחו\"ל","","","travel","חו\"ל","https://cal-travel.co.il/","כאל טרוול חו\"ל"],
+["cal","מלונות פתאל","שובר 2,000 ₪",1759,2000,"travel","",CS+"1C6E5EDF-3020-4EC1-8F5E-4C0B95130E97","fattal ליאונרדו מלון"],
+["cal","מלונות אטלס","שובר 1,000 ₪",845,1000,"travel","",CS+"B5F92DF7-57B8-42BC-A25E-9888AB177EC7","atlas מלון"],
+["cal","LUMAGICA","פסטיבל האור בחנוכה",59,109,"fun:attr","אמפי תל אביב",CS+"11A50C09-CCF0-47FD-9FB4-E7E5300E884D","לומג'יקה חנוכה"],
+["cal","חיים משה","הופעה, 1+1",149,298,"fun:music","UpTown פארק עתידים",CS+"A00701ED-E48A-462A-AFD7-085B6E713F09","הופעה"],
+["cal","בבילון פארק","כניסה, החל מ-",45,65.6,"fun:attr","",CS+"AE3DDE77-B41C-46A2-8364-EB9356981D90","babylon ילדים"],
+["cal","WINTER DREAMS","בגן הבוטני",89,119,"fun:attr","ירושלים",CS+"FB2B587E-1A97-44DA-9C80-6179F4C6404E","גן בוטני"],
+["cal","סירקו לנד","כניסה",79,99,"fun:attr","פתח תקווה",CS+"9C479723-0E52-49F5-A9D5-677B0459BABE","קרקס ילדים"],
+["cal","טופ 94","כניסה",25,40,"fun:attr","אילת",CS+"163EE8CD-C591-443B-9433-FF3153ECFCB9","top"],
+["cal","עדן בן זקן","50 ₪ הנחה, 22.02","","","fun:music","היכל מנורה",CS+"697C40B2-4A5D-41E6-AC1E-15BFC40F5FBD","הופעה"],
+["cal","אמי הגנרלית","הצגה",126,199,"fun:show","",CS+"6128E37D-CDA3-4DD4-ACC7-B3343CBAD432","תיאטרון"],
+["cal","עמי ותמי","הצגת ילדים",69,95,"fun:show","",CS+"17434BA8-44B6-4735-A2B3-4C258D0577BE","ילדים"],
+["cal","ג'יפים באילת","טיול ג'יפים",130,165,"fun:attr","אילת",CS+"447792C0-6C9D-4286-BD49-195E8219153E","גיפים"],
+["cal","תיאטרון הקאמרי","שובר זוגי",169,320,"fun:show","",CS+"85F3CE66-37C8-41D8-9AE4-5AA393913AEF","קאמרי"],
+["cal","מיקסטה","סדנת קוקטיילים",155,195,"fun:attr","רעננה",CS+"6A640CD6-609A-459E-91F0-852B2A31022D","קוקטייל סדנה"],
+["cal","אגם בוחבוט","50 ₪ הנחה, 14.01","","","fun:music","היכל מנורה",CS+"C3349982-9796-4784-935E-F0508B154EA3","הופעה"],
+["cal","שושנה גל דה פז","הצגה",105,299,"fun:show","",CS+"7A9E03E1-F405-4A61-A2E2-D135F3D15438","תיאטרון"],
+["cal","סינדרלה והנסיך","הצגת ילדים",65,90,"fun:show","",CS+"01853822-DF4E-4218-A15D-6416C0FF08CA","ילדים"],
+["cal","טרזן וג'יין","הצגת ילדים",74,99,"fun:show","",CS+"82198109-7496-457E-AE07-50774E40427F","ילדים"],
+["cal","סטנדאפ קומי","50 ₪ הנחה","","","fun:music","",CS+"B061D57F-31D7-478B-BE5C-F458A29C7B0A","סטנדאפ"],
+["cal","סיור בבני ברק","סיור",115,139,"fun:attr","בני ברק",CS+"0278989D-8A49-4BA8-9BEA-15C66A438490","סיור"],
+["cal","אומגה אילת","אומגה",55,70,"fun:attr","אילת",CS+"70D5E433-6672-48B5-86F3-916C104C9A13","omega"],
+["cal","דודו ארז","הופעה",79,99,"fun:music","",CS+"DC9382AC-0D46-4E36-B40D-311B4FC7BAA2","קוסם"],
+["cal","Playnest","משחקייה",37,58,"fun:attr","",CS+"334467AF-3C74-463B-AE03-88D890C35CEB","פליינסט ילדים"],
+["cal","אפס ביחסי אנוש","בית ליסין",125,320,"fun:show","",CS+"C572D37F-AC02-443E-9309-A697ACCAE11D","ליסין תיאטרון"],
+["cal","מתן פרץ","50 ₪ הנחה","","","fun:music","",CS+"10DEE24A-919B-4CC9-9A98-EEEEF06B7867","סטנדאפ"],
+["cal","הפרויקט של רביבו","הופעה, 1+1",249,498,"fun:music","TOX ראשון לציון",CS+"D19A16E2-955E-49FC-938D-88D2CD068D20","רביבו"],
+["cal","עד הרבנות זה יעבור","הצגה",105,129,"fun:show","",CS+"EA68A8FA-E371-40AE-B881-6B1581789C74","תיאטרון"],
+["cal","איך אורזים פילים","הצגת ילדים",73,105,"fun:show","",CS+"5493B490-EE64-4249-B8DB-F4E6BA233C28","ילדים"],
+["cal","מוזיאון הסובלנות","כניסה",42,50,"fun:culture","ירושלים",CS+"5500E403-7768-4E02-8FBC-E926D4837A63","מוזיאון"],
+["cal","אשר סויסה","הופעה, 1+1",229,458,"fun:music","",CS+"A97D74BE-2C2A-4CBC-A87D-3604FF4D6B23","הופעה"],
+["cal","השותפה","תיאטרון הקאמרי",85,200,"fun:show","",CS+"5103FA73-B47C-4D75-8530-50467A6162C0","קאמרי"],
+["cal","אורי חזקיה","50 ₪ הנחה","","","fun:music","",CS+"17BC572F-1BE1-43FA-8984-375F0E36B09B","סטנדאפ"],
+["cal","ספינת קרב VR","מציאות מדומה",55,70,"fun:attr","ים המלח",CS+"8E93BB84-9A2C-4D99-BF96-796494EDA977","vr"],
+["cal","גידי גוב","הופעה, 1+1, 25.12",179,358,"fun:music","",CS+"F5401AB3-9E03-4D94-A8CB-C548D454D782","הופעה"],
+["cal","הקוסם מארץ עוץ","הצגת ילדים",84,109,"fun:show","",CS+"8237E060-ADDD-43EC-B4E5-A2127C5EE6EC","ילדים"],
+["cal","רותם אבוהב","50 ₪ הנחה","","","fun:music","",CS+"01FAFB2C-854D-4DCD-A1D2-A6EC0897D696","סטנדאפ"],
+["cal","מרכז רבין","כניסה",16,20,"fun:culture","תל אביב",CS+"9AFFF49C-DE92-4CD0-AE97-1504C9007A98","מוזיאון"],
+["cal","ג'ומאנקי","משחקייה",44,54,"fun:attr","",CS+"BF198CE5-982B-42E6-9661-89C3A54F0EC3","ילדים"],
+["cal","יום המזל שלי","הצגה",90,260,"fun:show","",CS+"FF34AA99-50FA-4A5B-BDCA-77DC5174406C","תיאטרון"],
+["cal","אסף יצחקי","50 ₪ הנחה","","","fun:music","",CS+"706A9C85-ED50-4B80-BCB4-4AA569D8CD22","סטנדאפ"],
+["cal","סינמטק חולון","כרטיס לסרט",28,43,"fun:culture","חולון",CS+"67C3F9B1-0AA6-491D-9560-21B8CF11A590","קולנוע סרט"],
+["cal","תמיר גרינברג","הופעה, 1+1, 31.12",189,378,"fun:music","",CS+"01A393D4-428B-4102-B0C2-D82A58C012CE","הופעה"],
+["cal","האשליה","הצגה",85,240,"fun:show","",CS+"C258CAEA-9464-4457-860C-60851FABD4FE","תיאטרון"],
+["cal","ערן זרחוביץ","50 ₪ הנחה","","","fun:music","",CS+"29E329CB-11EC-4BA4-9528-3FE5B1D66354","סטנדאפ"],
+["cal","מוזיאון ישראל","מנוי שנתי",239,280,"fun:culture","ירושלים",CS+"06DE5143-8273-446F-BC49-237369F0D0B6","מוזיאון"],
+["cal","מוזיאון ישראל","כניסה",27,31,"fun:culture","ירושלים",CS+"A104372C-9EBF-4EDE-B1D1-FB9B34632113","מוזיאון"],
+["cal","סינמטק הילדים","כרטיס לסרט",22,32,"fun:culture","חולון",CS+"C4F9B565-86F5-4127-A461-49FDF7A8B773","קולנוע ילדים"],
+["cal","שירי מימון","הופעה, 1+1",169,338,"fun:music","",CS+"8FD0B671-AB1F-40BF-A175-37EE1715B7F7","הופעה"],
+["cal","זינגר","תיאטרון הקאמרי",159,350,"fun:show","",CS+"18DC4292-47D4-4DF0-8CD5-036944038A19","קאמרי"],
+["cal","אלי יצפאן","50 ₪ הנחה","","","fun:music","",CS+"CFED76C5-09F0-43DF-953A-45322710FF40","סטנדאפ"],
+["cal","בית גבריאל","כרטיס לסרט",32,45,"fun:culture","כנרת",CS+"2A32F1E7-182D-4A1D-A2ED-830B490F689E","קולנוע"],
+["cal","יהודה פוליקר","הופעה, 1+1",229,458,"fun:music","",CS+"37A81B09-FD99-406D-A602-B0626836756C","הופעה"],
+["cal","תיאטרון הבימה","כרטיס ברגע האחרון",69,220,"fun:show","",CS+"2049D4AF-D635-40AA-BD1B-91C2169E1F70","הבימה"],
+["cal","סינמטק תל אביב","5 סרטים בבית (VOD)",62,75,"fun:culture","",CS+"94B5C06B-4681-4E54-8867-3134D105F260","קולנוע"],
+["cal","עולם המים","כניסה",37,50,"fun:attr","טבריה",CS+"4BD3D30C-AB88-4D19-A4FA-D08C3E1C546A","פארק מים"],
+["cal","עילי בוטנר","הופעה, 1+1",169,338,"fun:music","",CS+"CBB76470-8839-43F4-8A82-2F7988677EA0","הופעה"],
+
+["htz","EatZone","שובר 100 ₪ למסעדות ובתי קפה","","","food","",H+"88939/","איט זון מסעדות קפה","PRO²: עד 20%"],
+["htz","ChefZone","שובר 100 ₪ למסעדות שף","","","food","",H+"99194/","שף זון מסעדות","PRO²: עד 20%"],
+["htz","שופרסל","תו 500 ₪","","","shop","",H+"162686/","shufersal סופר","PRO²: עד 7.5%"],
+["htz","רמי לוי","התו המלא 500 ₪","","","shop","",H+"102507/","rami levy סופר","PRO²: עד 20%"],
+["htz","קרפור","שובר 500 ₪","","","shop","",H+"102498/","carrefour סופר","PRO²: עד 11%"],
+["htz","LOVE GIFT CARD","200 ₪ (קרולינה למקה, קסטרו ועוד)","","","shop","",H+"157888/","קסטרו castro carolina lemke קרולינה","PRO²: עד 12%"],
+["htz","LOVE GIFT CARD","400 ₪ (קרולינה למקה, קסטרו ועוד)","","","shop","",H+"157889/","קסטרו castro carolina lemke קרולינה","PRO²: עד 16%"],
+["htz","YOLO","שובר 150 ₪","","","shop","",H+"101900/","יולו","PRO²: עד 20%"],
+["htz","הסטוק","שובר 200 ₪","","","shop","",H+"114571/","stock","PRO²: עד 10%"],
+["htz","נעלי נמרוד","שובר 250 ₪","","","shop","",H+"112494/","nimrod נעליים","PRO²: עד 14%"],
+["htz","כיתן","שובר 300 ₪","","","shop","",H+"124615/","kitan מצעים לבית","PRO²: עד 20%"],
+["htz","Dream Card","שובר 400 ₪","","","shop","","https://www.htzone.co.il/webview/102501/","דרים קארד nike נייקי"],
+["htz","קרביץ","שובר 250 ₪","","","shop","","https://www.htzone.co.il/webview/83676/","kravitz כלי כתיבה"],
+["htz","adidas","שובר","","","shop","",H+"157287/","אדידס"],
+["htz","מקדונלד'ס","שובר 100 ₪","","","food","","https://www.htzone.co.il/webview/105913/","mcdonalds מקדונלדס"],
+["htz","מקדונלד'ס","גלידה","","","food","",H+"117332/","mcdonalds מקדונלדס"],
+["htz","SpaZone Plus","עיסוי","","","spa","",H+"134720/","ספא זון עיסוי"],
+["htz","ספא 3030","ספא","","","spa","",H+"99487/","ספא"],
+["htz","תיאטרון הבימה","כרטיס יחיד","","","fun:show","",H+"117563/","הבימה"],
+["htz","בית ליסין","מינויים","","","fun:show","",H+"62680/","ליסין תיאטרון"],
+["htz","ערב גורמה","רובע א', 20.12","","","fun:attr","",H+"170783/","גורמה ערב"],
+["htz","יקב אסף","ביקור ביקב","","","fun:attr","",H+"144602/","יין"],
+["htz","ספורטר","מנוי שנתי לחדר כושר","","","fun:attr","כולל פתח תקווה",H+"68259/","sporter כושר"],
+["htz","יו ספלאש","פארק המים","","","fun:attr","אילת",H+"100630/","u splash פארק מים"],
+["htz","המצפה התת ימי","כניסה","","","fun:attr","אילת",H+"56604/","מצפה תת ימי"],
+["htz","אייסמול","החלקה על הקרח","","","fun:attr","אילת",H+"57816/","ice mall"],
+["htz","פעלטון","משחקיות","","","fun:attr","",H+"92331/","pealton ילדים"],
+["htz","ג'ומאנקי","משחקייה","","","fun:attr","גליל",H+"147198/","ילדים"],
+["htz","חוות הגמלים","פעילויות לכל המשפחה","","","fun:attr","",H+"69752/","גמלים"],
+["htz","סופרלנד","כניסה","","","fun:attr","ראשון לציון",H+"135913/","superland"],
+["htz","לונה פארק","כניסה","","","fun:attr","תל אביב",H+"135912/","luna park"],
+["htz","חמי געש","ספא","","","spa","",H+"61213/","מים חמים"],
+["htz","מיני ישראל","כניסה","","","fun:attr","",H+"118107/","mini israel"],
+["htz","GRAVITY PARK","פארק אתגרים","","","fun:attr","כפר סבא",H+"91957/","גרביטי"],
+["htz","אקו טיולי מדבר","טיולים","","","fun:attr","אילת",H+"72045/","מדבר טיול"],
+["htz","TripZone","טיסות ומלונות בחו\"ל","","","travel","חו\"ל","https://tripzone.htzone.co.il","טריפזון טיסה מלון"],
+
+["poalim","Wolt","שובר 100 ₪",80,100,"food","",PW,"וולט משלוחים","25"],
+["poalim","מקדונלד'ס","ארוחת ילדים",15,"","food","",PW,"mcdonalds מקדונלדס","25"],
+["poalim","KFC","שובר 150 ₪",129,150,"food","",PW,"קיי אף סי",""],
+["poalim","EatZone","שובר 150 ₪ למסעדות",119,150,"food","",PW,"איט זון מסעדות","25"],
+["poalim","Carrefour","שובר 300 ₪",259,300,"shop","",PW,"קרפור סופר","50"],
+["poalim","LOVE GIFT CARD","שובר 150 ₪",115,150,"shop","",PW,"קסטרו castro carolina lemke קרולינה","25"],
+["poalim","GiftZone","שובר 300 ₪","","","shop","",PW,"גיפט זון",""],
+["poalim","My Baby","כרטיס נטען 150 ₪",75,150,"shop","",PW,"מיי בייבי תינוקות","15"],
+["poalim","אייסמול","החלקה על הקרח, 30 דקות",45,"","fun:attr","אילת",PW,"ice mall","25"],
+["poalim","מוזיאון האשליות","50 ₪ הנחה על כרטיס","","","fun:culture","",PW,"illusions מוזיאון","25"],
+["poalim","סינמה סיטי","זוג כרטיסים לסרט",49,"","fun:culture","",PW,"cinema city קולנוע סרט","25"],
+["poalim","פלאנט","זוג כרטיסים לסרט",48,"","fun:culture","",PW,"planet יס פלאנט קולנוע סרט","25"],
+["poalim","רב חן","זוג כרטיסים לסרט",48,"","fun:culture","",PW,"rav chen קולנוע סרט","25"],
+["poalim","קולנוע אילת","כרטיס לסרט",19,"","fun:culture","אילת",PW,"קולנוע סרט","15"],
+["poalim","תיאטרון הקאמרי","זוג כרטיסים להצגה",119,"","fun:show","",PW,"קאמרי","35"],
+["poalim","הופעות קומדי","50 ₪ הנחה על כרטיס","","","fun:music","",PW,"סטנדאפ comedy","100"],
+["poalim","מועדוני GRAY","50 ₪ הנחה על כרטיס","","","fun:music","",PW,"גריי הופעות","100"],
+["poalim","מלונות בחו\"ל","עד 20% הנחה דרך Arbitrip","","","travel","חו\"ל",PW,"ארביטריפ מלון",""],
+["poalim","חופשות","עד 20% הנחה דרך TripZone","","","travel","חו\"ל",PW,"טריפזון טיסה מלון",""]
+].map(([club,brand,what,price,was,cat,place,link,kw,note],i)=>({id:i,club,brand,what,price,was,cat,place,link:link==="V"?VO:link,kw:kw||"",note:note||"",app:link==="V"}));
+
+/* ===== פתיחה ישירה של אפליקציית המועדון (רק בתוך אפליקציית Club it לאנדרואיד) ===== */
+const IN_APP=/ClubItApp/.test(navigator.userAgent);
+const APPS={cal:{pkg:"com.onoapps.cal4u",fb:VO,label:"לקנות באפליקציית כאל"},poalim:{pkg:"com.hapoalim.loyalty",fb:PW,label:"לפתוח באפליקציית Wonder"}};
+const appUrl=a=>`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${a.pkg};S.browser_fallback_url=${encodeURIComponent(a.fb)};end`;
+function goLink(b){
+  const a=b.app?APPS.cal:b.club==="poalim"?APPS.poalim:null;
+  if(a)return IN_APP?[appUrl(a),a.label]:[b.link,b.app?"איך מממשים באפליקציית כאל":"איך מממשים באפליקציית Wonder"];
+  return [b.link,"לדף ההטבה"];
+}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[֑-ׇ]/g,"").replace(/[׳'"״`.\-&]/g,"").replace(/ך/g,"כ").replace(/ם/g,"מ").replace(/ן/g,"נ").replace(/ף/g,"פ").replace(/ץ/g,"צ").replace(/\s+/g," ").trim();
+const cnt=n=>n===1?"הטבה אחת":n+" הטבות";
+const nf=n=>Number(n).toLocaleString("he-IL",{maximumFractionDigits:1});
+let store={};try{store=JSON.parse(localStorage.getItem("clubit")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("clubit",JSON.stringify(store))}catch(e){}};
+store.on=store.on||{};
+store.mine=Array.isArray(store.mine)?store.mine:[];
+const isOn=c=>store.on[c]!==false;
+let cat=store.cat||"all",fcat="all";
+
+function card(b){
+  const c=CLUBS[b.club];
+  const hasP=b.price!=="";
+  const pct=hasP&&b.was?Math.round((1-b.price/b.was)*100):0;
+  const pts=b.club==="poalim"&&b.note?`<div class="pts">+ ${esc(b.note)} נק'</div>`:"";
+  const right=hasP?`<div class="price">${nf(b.price)} ₪</div>${b.was?`<div class="was">${nf(b.was)} ₪</div>`:""}${pts||(pct>0?`<div class="off">${pct}%-</div>`:"")}`
+    :b.club==="htz"?`<div class="mem">מחיר<br>למנויים</div>${b.note?`<div class="off">${esc(b.note.replace("PRO²: ",""))}</div>`:""}`
+    :pts?`<div class="mem">רק<br>נקודות</div>${pts}`:`<div class="mem">הנחה</div>`;
+  const [href,where]=goLink(b);
+  return `<article class="cp"><div class="l">
+    <div class="meta"><span class="tag ${c.cls}">${esc(c.name)}</span>${b.place?`<span class="tag t-pl">${esc(b.place)}</span>`:""}</div>
+    <h3 class="brand">${esc(b.brand)}</h3><p class="what">${esc(b.what)}</p>
+    ${b.app?`<p class="note">קונים באפליקציית כאל. המלאי משתנה.</p>`:""}
+    ${b.club==="poalim"?`<p class="note">מממשים באפליקציית Wonder${b.note?", בכסף ובנקודות":""}. ההטבות מתחלפות.</p>`:""}
+    ${b.note&&b.club==="htz"?`<p class="note">${esc(b.note)} בהנחה למחזיקי כרטיס הייטקזון PRO²</p>`:""}
+    <a class="go" href="${esc(href)}" target="_blank" rel="noopener">${where} ←</a>
+  </div><div class="r">${right}</div></article>`;
+}
+const top=c=>c.split(":")[0];
+function render(){
+  const q=norm($("#q").value);
+  $("#clr").hidden=!q;
+  const on=DATA.filter(b=>isOn(b.club));
+  $("#cats").innerHTML=[["all","הכל"],...Object.entries(CATS)].map(([k,v])=>`<button class="chip" data-c="${k}" aria-pressed="${k===cat}">${v}</button>`).join("");
+  let r=on.filter(b=>cat==="all"||top(b.cat)===cat);
+  if(q){const words=q.split(" ");r=r.filter(b=>{const h=norm(b.brand+" "+b.kw+" "+b.what+" "+b.place);return words.every(w=>h.includes(w))});
+    r.sort((a,b)=>(norm(b.brand).startsWith(q)?1:0)-(norm(a.brand).startsWith(q)?1:0));}
+  const clubs=Object.keys(CLUBS).filter(isOn).map(k=>CLUBS[k].name);
+  $("#sub").textContent=clubs.length?"הטבות מ"+(clubs.length>1?clubs.slice(0,-1).join(", ")+" ו"+clubs.at(-1):clubs[0])+", במקום אחד":"אין מועדון פעיל. אפשר להדליק אחד במועדונים שלי";
+  $("#cnt").textContent=q?(r.length?`${cnt(r.length)} ל"${$("#q").value.trim()}"`:""):cnt(r.length);
+  const mine=q?mineMatch(q):[];
+  $("#res").innerHTML=(mine.length?`<p class="sec">מהקופונים שלך</p>${mine.map(mineCard).join("")}<p class="sec">הטבות מהמועדונים</p>`:"")+(r.length?r.map(card).join(""):`<div class="empty">לא מצאתי הטבה ל"${esc($("#q").value.trim())}" במועדונים שבחרת.<br>כדאי לנסות שם אחר של החנות, או לבדוק אם כל המועדונים דלוקים.</div>`);
+}
+/* ===== הקופונים שלי ===== */
+const today=()=>new Date().toISOString().slice(0,10);
+const expired=m=>m.exp&&m.exp<today();
+const fmtDate=d=>d?d.split("-").reverse().join("."):"";
+function mineMatch(q){
+  const words=q.split(" ");
+  return store.mine.filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||""));return words.every(w=>h.includes(w))})
+    .sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
+}
+const safeLink=u=>/^https?:\/\/[^\s]+$/i.test(u||"");
+function mineCard(m){
+  const st=(m.stores||[]).join(", ");
+  const used=m.bal!==""&&Number(m.bal)<=0;
+  const tag=expired(m)?`<span class="tag t-old">פג תוקף</span>`:used?`<span class="tag t-old">נוצל</span>`:`<span class="tag t-mine">שלי</span>`;
+  return `<article class="mine" data-id="${m.id}"><div>
+    <div class="meta">${tag}${m.exp?`<span class="tag t-pl">עד ${esc(fmtDate(m.exp))}</span>`:""}</div>
+    <h3 class="brand">${esc(m.name)}</h3>
+    ${st?`<p class="what">מממשים ב: ${esc(st)}</p>`:""}
+    ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
+  </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"יתרה"}</small></div>
+  ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}</article>`;
+}
+function renderMine(){
+  const list=store.mine.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
+  const tot=list.filter(m=>!expired(m)&&m.bal!=="").reduce((t,m)=>t+Number(m.bal),0);
+  $("#mcnt").textContent=list.length?`${list.length===1?"קופון אחד":list.length+" קופונים"}${tot?`, יתרה של ${nf(tot)} ₪ בתוקף`:""}`:"";
+  $("#mlist").innerHTML=list.length?list.map(m=>mineCard(m).replace(/<\/article>$/,`<div class="acts">
+      <label class="small" for="b-${m.id}">יתרה</label><input class="fld" id="b-${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${m.bal}">
+      <button class="btn lite" type="button" data-save="${m.id}">עדכון יתרה</button>
+      <button class="btn lite" type="button" data-edit="${m.id}">עריכה</button>
+      <button class="btn del" type="button" data-del="${m.id}">מחיקה</button></div></article>`)).join("")
+    :`<div class="empty">עוד אין כאן קופונים.<br>אפשר להוסיף שובר או תו שקנית, ואז הוא יופיע בחיפוש של החנות.</div>`;
+}
+function resetForm(){
+  $("#addform").reset();$("#m-id").value="";
+  $("#formtitle").textContent="+ הוספת קופון";$("#m-cancel").hidden=true;$("#addbox").open=false;
+}
+$("#addform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("#m-name").value.trim();if(!name)return;
+  let link=$("#m-link").value.trim();
+  if(link&&!/^[a-z][a-z0-9+.-]*:/i.test(link))link="https://"+link;
+  if(link&&!safeLink(link)){alert("הקישור לא נראה תקין. אפשר להשאיר אותו ריק.");return;}
+  const data={name,
+    stores:$("#m-stores").value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean),
+    bal:$("#m-bal").value===""?"":Math.max(0,Number($("#m-bal").value)),
+    link,exp:$("#m-exp").value||"",note:$("#m-note").value.trim()};
+  const id=$("#m-id").value;
+  const old=id&&store.mine.find(x=>x.id===id);
+  if(old)Object.assign(old,data);else store.mine.push({id:Date.now().toString(36),...data});
+  save();resetForm();renderMine();
+});
+$("#m-cancel").addEventListener("click",resetForm);
+$("#mlist").addEventListener("click",e=>{
+  const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
+  if(ed){const m=store.mine.find(x=>x.id===ed.dataset.edit);
+    $("#m-id").value=m.id;$("#m-name").value=m.name;$("#m-bal").value=m.bal;$("#m-stores").value=(m.stores||[]).join(", ");
+    $("#m-link").value=m.link||"";$("#m-exp").value=m.exp||"";$("#m-note").value=m.note||"";
+    $("#formtitle").textContent="עריכת "+m.name;$("#m-cancel").hidden=false;$("#addbox").open=true;
+    $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();}
+  if(s){const m=store.mine.find(x=>x.id===s.dataset.save);const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();}
+  if(d){const m=store.mine.find(x=>x.id===d.dataset.del);if(confirm(`למחוק את "${m.name}"?`)){store.mine=store.mine.filter(x=>x!==m);save();renderMine();}}
+});
+
+function renderFun(){
+  const on=DATA.filter(b=>isOn(b.club)&&(b.cat.startsWith("fun")||b.cat==="spa"));
+  $("#funcats").innerHTML=Object.entries(FUN).map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="${k===fcat}">${v}</button>`).join("");
+  const r=on.filter(b=>fcat==="all"||(fcat==="spa"?b.cat==="spa":b.cat==="fun:"+fcat));
+  $("#fcnt").textContent=`${r.length} בילויים`;
+  $("#fres").innerHTML=r.length?r.map(card).join(""):`<div class="empty">אין כרגע בילויים בקטגוריה הזו.</div>`;
+}
+const VER=(navigator.userAgent.match(/ClubItApp\/([\d.]+)/)||[])[1];
+function renderClubs(){
+  $("#ver").textContent=VER?"Club it גרסה "+VER:"";
+  $("#clublist").innerHTML=Object.entries(CLUBS).map(([k,c])=>{
+    const n=DATA.filter(b=>b.club===k).length;
+    return `<div class="club"><div class="row"><div><h3>${esc(c.name)}</h3><div class="small">${n} הטבות ברשימה</div></div>
+      <label class="sw"><input type="checkbox" data-club="${k}" ${isOn(k)?"checked":""} aria-label="להציג הטבות של ${esc(c.name)}"><span></span></label></div>
+      <p>${esc(c.about)}</p><ul>${c.links.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`}).join("");
+}
+function show(){
+  let v=location.hash.slice(1);if(!["search","fun","mine","clubs"].includes(v))v="search";
+  for(const s of ["search","fun","mine","clubs"])$("#v-"+s).hidden=s!==v;
+  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(v==="search")render();else if(v==="fun")renderFun();else if(v==="mine")renderMine();else renderClubs();
+  window.scrollTo(0,0);
+}
+$("#q").addEventListener("input",render);
+$("#clr").addEventListener("click",()=>{$("#q").value="";render();$("#q").focus()});
+$("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;store.cat=cat;save();render()});
+$("#funcats").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;fcat=b.dataset.f;renderFun()});
+$("#clublist").addEventListener("change",e=>{const i=e.target.closest("[data-club]");if(!i)return;store.on[i.dataset.club]=i.checked;save();render()});
+addEventListener("hashchange",show);
+show();
+}
+</script>
+</body>
+</html>
