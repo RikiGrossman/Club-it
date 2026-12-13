@@ -148,8 +148,8 @@ h2{font-size:22px;margin:18px 0 6px}
         </select>
         <label for="m-num">מספר הקופון או הכרטיס (לא חובה)</label>
         <input class="fld" id="m-num" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="המספר המלא שעל הכרטיס או בהודעה">
-        <label for="m-code">קוד נוסף או CVV (לא חובה)</label>
-        <input class="fld" id="m-code" dir="ltr" autocomplete="off" placeholder="רק אם יש לקופון קוד נפרד">
+        <label for="m-code">CVV (לא חובה, רק אם נדרש)</label>
+        <input class="fld" id="m-code" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="הקוד הקצר שעל הכרטיס, אם יש">
         <p class="small">המספרים נשמרים רק בטלפון הזה, כמו שאר הקופונים.</p>
         <label for="m-bal">יתרה (₪)</label>
         <input class="fld" id="m-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="כמה כסף נשאר בקופון">
@@ -444,7 +444,7 @@ function mineCard(m){
     <h3 class="brand">${esc(m.name)}</h3>
     ${st?`<p class="what">מממשים ב: ${esc(st)}</p>`:""}
     ${m.num?`<div class="num"><span class="lbl">מספר</span><b>${esc(fmtNum(m.num))}</b><button class="mini" type="button" data-copy="num" data-cid="${m.id}">העתקה</button></div>`:""}
-    ${m.code?`<div class="num"><span class="lbl">קוד</span><b data-code="${m.id}">•••</b><button class="mini" type="button" data-reveal="${m.id}">הצגה</button><button class="mini" type="button" data-copy="code" data-cid="${m.id}">העתקה</button></div>`:""}
+    ${m.code?`<div class="num"><span class="lbl">CVV</span><b data-code="${m.id}">•••</b><button class="mini" type="button" data-reveal="${m.id}">הצגה</button><button class="mini" type="button" data-copy="code" data-cid="${m.id}">העתקה</button></div>`:""}
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
   </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"יתרה"}</small></div>
   ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}
