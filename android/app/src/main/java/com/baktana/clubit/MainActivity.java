@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         // Lets the page know it runs inside the app, so it can open club apps directly.
-        s.setUserAgentString(s.getUserAgentString() + " ClubItApp/1");
+        s.setUserAgentString(s.getUserAgentString() + " ClubItApp/" + versionName());
 
         // Shows the page's dialogs (e.g. "delete this coupon?").
         web.setWebChromeClient(new WebChromeClient());
@@ -71,6 +71,14 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(HOME);
+        }
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "1";
         }
     }
 

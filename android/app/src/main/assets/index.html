@@ -93,6 +93,9 @@ h2{font-size:22px;margin:18px 0 6px}
 .btn.lite{background:none;color:var(--ink);border:1.5px solid var(--line)}
 .btn.del{background:none;color:var(--acc);border:1.5px solid var(--acc)}
 .form .btn{width:100%;margin-top:14px}
+.form .btn.lite{margin-top:8px}
+.mine .go{grid-column:1/-1;margin-top:6px}
+.ver{margin-top:18px;text-align:center}
 @media (prefers-reduced-motion:reduce){.sw span,.sw span::after{transition:none}}
 </style>
 </head>
@@ -127,19 +130,23 @@ h2{font-size:22px;margin:18px 0 6px}
     <h2>הקופונים שלי</h2>
     <p class="small">שוברים, תווים וכרטיסים שכבר קנית, עם היתרה שנשארה. הם נשמרים רק בטלפון הזה, ומופיעים בחיפוש כשמחפשים חנות שאפשר לממש בה אותם.</p>
     <details class="form" id="addbox">
-      <summary>+ הוספת קופון</summary>
+      <summary id="formtitle">+ הוספת קופון</summary>
       <form id="addform">
+        <input type="hidden" id="m-id">
         <label for="m-name">מה זה</label>
         <input class="fld" id="m-name" required placeholder="למשל: תו BuyMe, שובר שופרסל">
+        <label for="m-bal">יתרה (₪)</label>
+        <input class="fld" id="m-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="כמה כסף נשאר בקופון">
         <label for="m-stores">איפה אפשר לממש (אפשר כמה, עם פסיק)</label>
         <input class="fld" id="m-stores" placeholder="למשל: שופרסל, אדידס, רמי לוי">
-        <label for="m-bal">כמה נשאר (₪)</label>
-        <input class="fld" id="m-bal" type="number" inputmode="decimal" min="0" step="0.01">
+        <label for="m-link">קישור למימוש (לא חובה)</label>
+        <input class="fld" id="m-link" type="url" inputmode="url" dir="ltr" placeholder="https://...">
         <label for="m-exp">בתוקף עד (לא חובה)</label>
         <input class="fld" id="m-exp" type="date">
         <label for="m-note">הערה (לא חובה)</label>
-        <input class="fld" id="m-note" placeholder="למשל: נמצא באפליקציית כאל">
-        <button class="btn" type="submit">שמירה</button>
+        <input class="fld" id="m-note" placeholder="למשל: קוד הקופון נמצא במייל">
+        <button class="btn" type="submit" id="m-submit">שמירה</button>
+        <button class="btn lite" type="button" id="m-cancel" hidden>ביטול</button>
       </form>
     </details>
     <p class="count" id="mcnt"></p>
@@ -151,6 +158,7 @@ h2{font-size:22px;margin:18px 0 6px}
     <p class="small">מה שמכובה כאן לא יופיע בחיפוש ובבילויים.</p>
     <div id="clublist"></div>
     <p class="small">הנתונים נאספו מהעמודים הפתוחים של המועדונים ב-10 וב-11 בדצמבר 2026. מחירים ומלאי משתנים, אז כדאי לבדוק באתר לפני שקונים.</p>
+    <p class="small ver" id="ver"></p>
   </section>
 </main>
 
@@ -398,6 +406,7 @@ function mineMatch(q){
   return store.mine.filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||""));return words.every(w=>h.includes(w))})
     .sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
 }
+const safeLink=u=>/^https?:\/\/[^\s]+$/i.test(u||"");
 function mineCard(m){
   const st=(m.stores||[]).join(", ");
   const used=m.bal!==""&&Number(m.bal)<=0;
@@ -407,7 +416,8 @@ function mineCard(m){
     <h3 class="brand">${esc(m.name)}</h3>
     ${st?`<p class="what">מממשים ב: ${esc(st)}</p>`:""}
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
-  </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"נשאר"}</small></div></article>`;
+  </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"יתרה"}</small></div>
+  ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}</article>`;
 }
 function renderMine(){
   const list=store.mine.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
@@ -416,19 +426,37 @@ function renderMine(){
   $("#mlist").innerHTML=list.length?list.map(m=>mineCard(m).replace(/<\/article>$/,`<div class="acts">
       <label class="small" for="b-${m.id}">יתרה</label><input class="fld" id="b-${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${m.bal}">
       <button class="btn lite" type="button" data-save="${m.id}">עדכון יתרה</button>
+      <button class="btn lite" type="button" data-edit="${m.id}">עריכה</button>
       <button class="btn del" type="button" data-del="${m.id}">מחיקה</button></div></article>`)).join("")
     :`<div class="empty">עוד אין כאן קופונים.<br>אפשר להוסיף שובר או תו שקנית, ואז הוא יופיע בחיפוש של החנות.</div>`;
+}
+function resetForm(){
+  $("#addform").reset();$("#m-id").value="";
+  $("#formtitle").textContent="+ הוספת קופון";$("#m-cancel").hidden=true;$("#addbox").open=false;
 }
 $("#addform").addEventListener("submit",e=>{
   e.preventDefault();
   const name=$("#m-name").value.trim();if(!name)return;
-  const stores=$("#m-stores").value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);
-  const bal=$("#m-bal").value===""?"":Math.max(0,Number($("#m-bal").value));
-  store.mine.push({id:Date.now().toString(36),name,stores,bal,exp:$("#m-exp").value||"",note:$("#m-note").value.trim()});
-  save();e.target.reset();$("#addbox").open=false;renderMine();
+  let link=$("#m-link").value.trim();
+  if(link&&!/^[a-z][a-z0-9+.-]*:/i.test(link))link="https://"+link;
+  if(link&&!safeLink(link)){alert("הקישור לא נראה תקין. אפשר להשאיר אותו ריק.");return;}
+  const data={name,
+    stores:$("#m-stores").value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean),
+    bal:$("#m-bal").value===""?"":Math.max(0,Number($("#m-bal").value)),
+    link,exp:$("#m-exp").value||"",note:$("#m-note").value.trim()};
+  const id=$("#m-id").value;
+  const old=id&&store.mine.find(x=>x.id===id);
+  if(old)Object.assign(old,data);else store.mine.push({id:Date.now().toString(36),...data});
+  save();resetForm();renderMine();
 });
+$("#m-cancel").addEventListener("click",resetForm);
 $("#mlist").addEventListener("click",e=>{
-  const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]");
+  const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
+  if(ed){const m=store.mine.find(x=>x.id===ed.dataset.edit);
+    $("#m-id").value=m.id;$("#m-name").value=m.name;$("#m-bal").value=m.bal;$("#m-stores").value=(m.stores||[]).join(", ");
+    $("#m-link").value=m.link||"";$("#m-exp").value=m.exp||"";$("#m-note").value=m.note||"";
+    $("#formtitle").textContent="עריכת "+m.name;$("#m-cancel").hidden=false;$("#addbox").open=true;
+    $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();}
   if(s){const m=store.mine.find(x=>x.id===s.dataset.save);const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();}
   if(d){const m=store.mine.find(x=>x.id===d.dataset.del);if(confirm(`למחוק את "${m.name}"?`)){store.mine=store.mine.filter(x=>x!==m);save();renderMine();}}
 });
@@ -440,7 +468,9 @@ function renderFun(){
   $("#fcnt").textContent=`${r.length} בילויים`;
   $("#fres").innerHTML=r.length?r.map(card).join(""):`<div class="empty">אין כרגע בילויים בקטגוריה הזו.</div>`;
 }
+const VER=(navigator.userAgent.match(/ClubItApp\/([\d.]+)/)||[])[1];
 function renderClubs(){
+  $("#ver").textContent=VER?"Club it גרסה "+VER:"";
   $("#clublist").innerHTML=Object.entries(CLUBS).map(([k,c])=>{
     const n=DATA.filter(b=>b.club===k).length;
     return `<div class="club"><div class="row"><div><h3>${esc(c.name)}</h3><div class="small">${n} הטבות ברשימה</div></div>
