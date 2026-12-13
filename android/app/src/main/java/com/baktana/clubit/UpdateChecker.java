@@ -25,11 +25,9 @@ import org.json.JSONObject;
 final class UpdateChecker {
 
     private static final String RELEASE_API =
-            "https://api.github.com/repos/baktanaenglish-hub/Club-it/releases/tags/app-latest";
-    // The repository is moving to RikiGrossman. GitHub redirects the old API address, and the
-    // download link in the answer then names the new owner, so both owners are trusted.
+            "https://api.github.com/repos/RikiGrossman/Club-it/releases/tags/app-latest";
+    // Releases and downloads come only from RikiGrossman.
     private static final String[] TRUSTED_DOWNLOADS = {
-        "https://github.com/baktanaenglish-hub/",
         "https://github.com/RikiGrossman/",
     };
     private static final String APK_NAME = "ClubIt.apk";
