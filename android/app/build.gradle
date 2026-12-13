@@ -51,3 +51,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // FileProvider, to hand the downloaded update to the installer.
+    implementation "androidx.core:core:1.13.1"
+}

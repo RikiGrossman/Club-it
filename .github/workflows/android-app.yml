@@ -4,7 +4,7 @@ name: Club it app
 # as the "app-latest" release, so it can be downloaded straight to a phone.
 on:
   push:
-    branches: [main, claude/android-webview-app]
+    branches: [main, claude/in-app-update]
     paths:
       - "android/**"
       - ".github/workflows/android-app.yml"
@@ -62,4 +62,4 @@ jobs:
           gh release create app-latest ClubIt.apk \
             --target "${{ github.sha }}" \
             --title "Club it לאנדרואיד (גרסה 1.0.${{ github.run_number }})" \
-            --notes "להתקנה: פותחים את הדף הזה בטלפון, מורידים את ClubIt.apk ופותחים אותו. בפעם הראשונה אנדרואיד יבקש לאשר התקנה ממקור לא ידוע. כל 149 ההטבות נמצאות בתוך האפליקציה."
+            --notes "build:${{ github.run_number }} · להתקנה: פותחים את הדף הזה בטלפון, מורידים את ClubIt.apk ופותחים אותו. בפעם הראשונה אנדרואיד יבקש לאשר התקנה ממקור לא ידוע. כל 149 ההטבות נמצאות בתוך האפליקציה. מעכשיו האפליקציה מציעה עדכון בעצמה כשיש גרסה חדשה."
