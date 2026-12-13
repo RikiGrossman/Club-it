@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
             "com.onoapps.cal4u",
             "com.hapoalim.loyalty"));
     private WebView web;
+    private UpdateChecker updates;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +67,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+
+        updates = new UpdateChecker(this);
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
@@ -111,6 +114,13 @@ public class MainActivity extends Activity {
                 // no browser
             }
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Looks for a newer version on opening and on coming back from the background.
+        updates.onResume();
     }
 
     @Override
