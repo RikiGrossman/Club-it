@@ -26,6 +26,12 @@ final class UpdateChecker {
 
     private static final String RELEASE_API =
             "https://api.github.com/repos/baktanaenglish-hub/Club-it/releases/tags/app-latest";
+    // The repository is moving to RikiGrossman. GitHub redirects the old API address, and the
+    // download link in the answer then names the new owner, so both owners are trusted.
+    private static final String[] TRUSTED_DOWNLOADS = {
+        "https://github.com/baktanaenglish-hub/",
+        "https://github.com/RikiGrossman/",
+    };
     private static final String APK_NAME = "ClubIt.apk";
     private static final long MIN_GAP_MS = 60_000;
 
@@ -196,10 +202,18 @@ final class UpdateChecker {
             JSONObject a = assets.optJSONObject(i);
             if (a != null && APK_NAME.equals(a.optString("name"))) {
                 String u = a.optString("browser_download_url");
-                return u.startsWith("https://github.com/baktanaenglish-hub/") ? u : null;
+                return isTrusted(u) ? u : null;
             }
         }
         return null;
+    }
+
+    static boolean isTrusted(String url) {
+        if (url == null) return false;
+        for (String prefix : TRUSTED_DOWNLOADS) {
+            if (url.regionMatches(true, 0, prefix, 0, prefix.length())) return true;
+        }
+        return false;
     }
 
     private static HttpURLConnection open(String url) throws Exception {
