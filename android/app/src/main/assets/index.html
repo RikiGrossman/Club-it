@@ -212,11 +212,11 @@ const CLUBS={
     links:[["עמוד פועלים וונדר","https://www.bankhapoalim.co.il/poalim-wonder"],["הורדת אפליקציית Wonder","https://www.bankhapoalim.co.il/poalim-wonder/app"]]}
 };
 const CATS={shop:"קניות ותווים",food:"אוכל",fun:"בילויים",spa:"ספא",travel:"חופשות"};
-const FUN={all:"הכל",show:"הצגות",music:"הופעות וסטנדאפ",attr:"אטרקציות",culture:"קולנוע ומוזיאונים",spa:"ספא ופינוק"};
+const FUN={all:"הכל",show:"הצגות",music:"הופעות וסטנדאפ",attr:"אטרקציות",culture:"קולנוע ומוזיאונים",learn:"סדנאות וקורסים",spa:"ספא ופינוק"};
 
 const PW="https://www.bankhapoalim.co.il/poalim-wonder",CS="https://www.cal-store.co.il/product.php?pid=",VO="https://www.cal-online.co.il/service-and-support/cal4u/digital-vouchers/",H="https://www.htzone.co.il/item/";
 /* ===== הטבות. כל שורה: [מועדון, חנות/מותג, מה מקבלים, מחיר, במקום, קטגוריה, מקום, קישור, מילים נוספות לחיפוש, הערה] ===== */
-const DATA=[
+const HAND=[
 ["cal","Golf Group","שובר דיגיטלי 200 ₪",159,200,"shop","","V","גולף golf"],
 ["cal","Terminal X","שובר דיגיטלי 300 ₪",265,300,"shop","","V","טרמינל איקס terminalx"],
 ["cal","Terminal X","שוברים בחנות החוויות, החל מ-",134,150,"shop","",CS+"3D100BBF-F050-40B0-936A-94BAC59DB123","טרמינל איקס terminalx"],
@@ -368,7 +368,69 @@ const DATA=[
 ["poalim","מועדוני GRAY","50 ₪ הנחה על כרטיס","","","fun:music","",PW,"גריי הופעות","100"],
 ["poalim","מלונות בחו\"ל","עד 20% הנחה דרך Arbitrip","","","travel","חו\"ל",PW,"ארביטריפ מלון",""],
 ["poalim","חופשות","עד 20% הנחה דרך TripZone","","","travel","חו\"ל",PW,"טריפזון טיסה מלון",""]
-].map(([club,brand,what,price,was,cat,place,link,kw,note],i)=>({id:i,club,brand,what,price,was,cat,place,link:link==="V"?VO:link,kw:kw||"",note:note||"",app:link==="V"}));
+];
+
+/* ===== חנות החוויות של כאל: כל ההטבות בחנות.
+   האתר של כאל עונה רק לדפדפן אמיתי, לכן האפליקציה קוראת את החנות מהטלפון, ברקע, פעם ביום
+   (CalStoreReader.java ו-cal-store-reader.js). עד הקריאה הראשונה מוצגות הטבות כאל שברשימה למעלה. ===== */
+/* דפי הקטגוריות בחנות, באותו סדר כמו ב-CalStoreReader.java: [מזהה, קטגוריה באפליקציה, מילים לחיפוש].
+   הטבה שמופיעה בכמה דפים מקבלת את הקטגוריה של הדף הראשון. skip: שוברים דיגיטליים, שכבר נמצאים ברשימה למעלה. */
+const CAL_PAGES=[
+ ["FDA4FB78-FA03-4BA4-8B2B-DCF81D526F5E","skip",""],["BC195B9F-470A-4D30-AE18-E14B8A01477B","skip",""],
+ ["FC514884-83BD-40C8-ADFC-25C087E263C8","fun:music","הופעה מוסיקה פסטיבל"],["D8982F12-0F04-4EF8-88EA-2E0EDB028B15","fun:music","סטנדאפ סטנד אפ"],
+ ["245800AC-2319-4AD9-8E0B-55C27B3186B2","fun:show","הצגה תיאטרון מחזמר מחול"],["1D78DC57-8C6B-438D-8AB1-AF6A74B60720","fun:show","הצגת ילדים ילדים"],
+ ["E0D0497C-B57D-46C8-BE0D-A2BB89306D0F","fun:culture","מוזיאון תערוכה"],["CD26A9E0-A3A4-4BA0-BEF8-859392D9C1FD","fun:culture","קולנוע סרט"],
+ ["5ADA5040-AC40-4E70-B5F5-3E9CF0801D89","fun:learn","קורס סדנה"],["211C8E1F-CD94-4F87-AB21-73385D979AA0","fun:attr","אטרקציה משפחה ילדים"],
+ ["3FCFD54E-1165-495E-A750-1A48F94FDBB0","fun:attr","אטרקציה"],["04041B3D-B42A-49BA-8EC8-7B4C504C7C24","fun:attr","אילת אטרקציה"],
+ ["D04CDBB5-2F6F-47C1-BC29-A8E13F84EC58","spa","ספא עיסוי טיפול"],
+ ["5036A6B1-6560-4139-8C90-09DF6BBF89F8","fun:attr","בילוי"],["C09D1C49-6529-4E49-BF93-22358C041AC7","food","אוכל מסעדה"],
+ ["F3873DBB-2B5D-4BC2-93F4-2C3B55C66ED6","shop","קניות"],["A94690B6-8F08-4D16-80E6-A59335807B57","travel","חופשה מלון"],
+ ["5212A307-557A-4EDF-8311-5CAE137D6F49","travel","חו\"ל טיסה"],["17EC4C4D-FA3E-4276-B205-4634AA500478","fun:attr","עובדי חברות"],
+ ["8B08E5F8-71E0-4CA3-9805-F7314C149D18","fun:attr",""]
+];
+const STORE_KEY="clubit-calstore",STORE_TRY="clubit-calstore-try";
+const okStore=d=>d&&typeof d.updated==="string"&&Array.isArray(d.items)&&d.items.length>=100;
+function pickStore(){try{const c=JSON.parse(localStorage.getItem(STORE_KEY)||"null");return okStore(c)?c:null}catch(e){return null}}
+const pidOk=s=>/^[0-9A-F-]{36}$/i.test(String(s));
+const numIn=s=>{const m=String(s||"").replace(/,/g,"").match(/\d+(?:\.\d+)?/);return m?Number(m[0]):""};
+function parsePrice(t){
+  t=String(t||"").replace(/\s+/g," ").trim();
+  const from=/החל מ/.test(t),parts=t.split("במקום");
+  if(parts.length===2&&numIn(parts[0])!==""&&numIn(parts[1])!=="")return{price:numIn(parts[0]),was:numIn(parts[1]),from,label:""};
+  if(/^(ב|החל מ)[-\s]*₪?\s*\d/.test(t)&&numIn(t)!=="")return{price:numIn(t),was:"",from,label:""};
+  return{price:"",was:"",from,label:t};
+}
+/* מה שהאפליקציה קראה מהחנות ({pages:[{cid,items:[{pid,name,price,sub}]}]}) הופך לשורות: [מותג, מה מקבלים, מחיר, במקום, קטגוריה, מזהה, מילים] */
+function storeRows(res){
+  const byCid={};for(const pg of (res&&Array.isArray(res.pages)?res.pages:[]))if(pg&&Array.isArray(pg.items))byCid[String(pg.cid).toUpperCase()]=pg.items;
+  const skip=new Set(),map=new Map();
+  for(const [cid,c,kw] of CAL_PAGES)for(const it of byCid[cid]||[]){
+    if(!it||!pidOk(it.pid)||!it.name)continue;
+    const pid=String(it.pid).toUpperCase();
+    if(c==="skip"){skip.add(pid);continue}
+    const have=map.get(pid);
+    if(have){if(kw&&!have.kw.includes(kw))have.kw+=" "+kw;continue}
+    map.set(pid,{name:String(it.name),price:String(it.price||""),sub:String(it.sub||""),pid,cat:c,kw});
+  }
+  return [...map.values()].filter(it=>!skip.has(it.pid)).map(it=>{
+    const p=parsePrice(it.price);
+    const what=[it.sub,p.label].filter(Boolean).join(" · ")+(p.from?((it.sub||p.label)?", החל מ-":"החל מ-"):"");
+    return [it.name.slice(0,200),what.slice(0,300),p.price,p.was,it.cat,it.pid,it.kw];
+  });
+}
+let DATA=[];
+function buildData(cs){
+  const rows=cs?HAND.filter(r=>!(r[0]==="cal"&&String(r[7]).startsWith(CS))):HAND;
+  const all=rows.map(([club,brand,what,price,was,cat,place,link,kw,note])=>({club,brand,what,price,was,cat,place,link:link==="V"?VO:link,kw:kw||"",note:note||"",app:link==="V"}));
+  if(cs)for(const r of cs.items){
+    if(!Array.isArray(r))continue;
+    const [brand,what,price,was,cat,pid,kw]=r;
+    if(!brand||!pidOk(pid)||!(String(cat).startsWith("fun")||CATS[cat]))continue;
+    all.push({club:"cal",brand:String(brand),what:String(what||""),price:typeof price==="number"?price:"",was:typeof was==="number"?was:"",cat:String(cat),place:"",link:CS+pid,kw:String(kw||""),note:"",app:false});
+  }
+  DATA=all.map((b,i)=>({...b,id:i}));
+}
+buildData(pickStore());
 
 /* ===== פתיחה ישירה של אפליקציית המועדון (רק בתוך אפליקציית Club it לאנדרואיד) ===== */
 const IN_APP=/ClubItApp/.test(navigator.userAgent);
@@ -525,7 +587,7 @@ function renderClubs(){
   $("#ver").textContent=VER?"Club it גרסה "+VER:"";
   $("#clublist").innerHTML=Object.entries(CLUBS).map(([k,c])=>{
     const n=DATA.filter(b=>b.club===k).length;
-    return `<div class="club"><div class="row"><div><h3>${esc(c.name)}</h3><div class="small">${n} הטבות ברשימה</div></div>
+    return `<div class="club"><div class="row"><div><h3>${esc(c.name)}</h3><div class="small">${n} הטבות ברשימה${k==="cal"&&pickStore()?`, חנות החוויות מעודכנת ל-${pickStore().updated.split("-").reverse().join(".")}`:""}</div></div>
       <label class="sw"><input type="checkbox" data-club="${k}" ${isOn(k)?"checked":""} aria-label="להציג הטבות של ${esc(c.name)}"><span></span></label></div>
       <p>${esc(c.about)}</p><ul>${c.links.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`}).join("");
 }
@@ -572,6 +634,25 @@ $("#bk-restore").addEventListener("click",()=>{
 });
 addEventListener("hashchange",show);
 show();
+/* חנות החוויות של כאל: פעם ביום האפליקציה קוראת את כל ההטבות בחנות, ברקע. בלי אינטרנט נשארים עם הרשימה הקודמת. */
+const localDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+window.onCalStore=function(text){
+  let res=null;try{res=text?JSON.parse(text):null}catch(e){}
+  const items=res?storeRows(res):[];
+  if(items.length<100)return;
+  const d={updated:localDay(),items};
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(d))}catch(e){}
+  buildData(d);
+  const v=location.hash.slice(1);
+  if(v==="fun")renderFun();else if(v==="clubs")renderClubs();else if(v!=="mine")render();
+};
+if(NATIVE&&NATIVE.readCalStore){
+  const cur=pickStore(),last=Number(localStorage.getItem(STORE_TRY))||0;
+  if((!cur||cur.updated<localDay())&&Date.now()-last>2*3600e3){
+    try{localStorage.setItem(STORE_TRY,String(Date.now()))}catch(e){}
+    NATIVE.readCalStore();
+  }
+}
 }
 </script>
 </body>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- For the Rubik font, opening club pages and checking for a new version. The benefits list is inside the app. -->
+    <!-- For the Rubik font, opening club pages, checking for a new version and reading Cal's experience store once a day. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- In-app update: lets Club it hand a downloaded new version to the phone's installer. -->
