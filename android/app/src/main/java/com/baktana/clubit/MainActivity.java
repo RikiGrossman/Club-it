@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        updates = new UpdateChecker(this);
+        if (!BuildConfig.PLAY_STORE) updates = new UpdateChecker(this);
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         // Looks for a newer version on opening and on coming back from the background.
-        updates.onResume();
+        if (updates != null) updates.onResume();
     }
 
     @Override

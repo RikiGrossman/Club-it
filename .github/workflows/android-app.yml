@@ -49,10 +49,10 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: gradle -p android assembleRelease --no-daemon
+        run: gradle -p android assembleSideloadRelease --no-daemon
 
       - name: Collect APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk ClubIt.apk
+        run: cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk ClubIt.apk
 
       - name: Publish release
         env:
