@@ -9,6 +9,7 @@ import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -44,6 +45,10 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         // Lets the page know it runs inside the app, so it can open club apps directly.
         s.setUserAgentString(s.getUserAgentString() + " ClubItApp/" + versionName());
+
+        // Lets the page hand a coupon backup to the phone's share sheet (WhatsApp to myself, notes...).
+        // The page is only ever the bundled one: other links open outside the app.
+        web.addJavascriptInterface(new NativeBridge(), "ClubItNative");
 
         // Shows the page's dialogs (e.g. "delete this coupon?").
         web.setWebChromeClient(new WebChromeClient());
@@ -113,6 +118,25 @@ public class MainActivity extends Activity {
             } catch (ActivityNotFoundException ignored) {
                 // no browser
             }
+        }
+    }
+
+    /** What the bundled page may ask of the app. */
+    private class NativeBridge {
+        @JavascriptInterface
+        public void share(String text) {
+            if (text == null || text.length() > 1_000_000) return;
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, "גיבוי Club it");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "שליחת הגיבוי"));
+                } catch (ActivityNotFoundException ignored) {
+                    // nothing can receive text
+                }
+            });
         }
     }
 
