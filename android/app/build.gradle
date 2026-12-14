@@ -7,12 +7,12 @@ def buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
 
 android {
     namespace "com.baktana.clubit"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.baktana.clubit"
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode buildNumber
         versionName "1.0.${buildNumber}"
     }
