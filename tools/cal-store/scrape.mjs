@@ -71,7 +71,13 @@ function parsePrice(t) {
 
 async function readList(page, cid) {
   await page.goto(`${BASE}/productlist.php?cid=${cid}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  try { await page.waitForSelector('a[href*="product.php?pid="]', { timeout: 30000 }); } catch { return []; }
+  try { await page.waitForSelector('a[href*="product.php?pid="]', { timeout: 45000 }); }
+  catch {
+    const info = await page.evaluate(() => ({ title: document.title, url: location.href,
+      links: document.querySelectorAll("a").length, text: document.body ? document.body.innerText.slice(0, 400) : "" }));
+    console.log("no products on", cid, JSON.stringify(info));
+    return [];
+  }
   await page.waitForTimeout(1500);
   return page.evaluate(() => {
     const out = new Map();
@@ -95,7 +101,9 @@ async function readList(page, cid) {
 const browser = await chromium.launch();
 const page = await browser.newPage({ locale: "he-IL", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" });
 await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
-await page.waitForTimeout(5000);
+await page.waitForTimeout(8000);
+console.log("home", JSON.stringify(await page.evaluate(() => ({ title: document.title, url: location.href,
+  products: document.querySelectorAll('a[href*="product.php?pid="]').length, text: document.body ? document.body.innerText.slice(0, 300) : "" }))));
 if (DEBUG) { mkdirSync(DEBUG, { recursive: true }); writeFileSync(`${DEBUG}/home.html`, await page.content()); }
 
 const skip = new Set();
