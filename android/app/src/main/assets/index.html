@@ -102,6 +102,7 @@ h2{font-size:22px;margin:18px 0 6px}
 .mini{height:32px;border:1.5px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer}
 #toast{position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:50}
 #toast[hidden]{display:none}
+.form textarea.fld{height:96px;padding:10px 12px;resize:vertical;direction:ltr}
 @media (prefers-reduced-motion:reduce){.sw span,.sw span::after{transition:none}}
 </style>
 </head>
@@ -134,7 +135,7 @@ h2{font-size:22px;margin:18px 0 6px}
 
   <section class="view" id="v-mine" hidden>
     <h2>הקופונים שלי</h2>
-    <p class="small">שוברים, תווים וכרטיסים שכבר קנית, עם היתרה שנשארה. הם נשמרים רק בטלפון הזה, ומופיעים בחיפוש כשמחפשים חנות שאפשר לממש בה אותם.</p>
+    <p class="small">שוברים, תווים וכרטיסים שכבר קנית, עם היתרה שנשארה. הם נשמרים רק בטלפון הזה (אפשר להעביר אותם עם גיבוי, בתחתית העמוד), ומופיעים בחיפוש כשמחפשים חנות שאפשר לממש בה אותם.</p>
     <details class="form" id="addbox">
       <summary id="formtitle">+ הוספת קופון</summary>
       <form id="addform">
@@ -167,6 +168,16 @@ h2{font-size:22px;margin:18px 0 6px}
     </details>
     <p class="count" id="mcnt"></p>
     <div class="list" id="mlist"></div>
+    <details class="form" id="bkbox">
+      <summary>גיבוי והעברה לטלפון או לגרסה אחרת</summary>
+      <p class="small">הגיבוי הוא טקסט אחד עם כל הקופונים ובחירת המועדונים. הוא כולל את המספרים וה-CVV, אז כדאי לשמור אותו רק אצלך.</p>
+      <button class="btn" type="button" id="bk-copy">העתקת הגיבוי</button>
+      <button class="btn lite" type="button" id="bk-share" hidden>שליחת הגיבוי לעצמי</button>
+      <label for="bk-text">שחזור: מדביקים כאן גיבוי שהעתקת</label>
+      <textarea class="fld" id="bk-text" autocomplete="off" spellcheck="false" placeholder="CLUBIT1:..."></textarea>
+      <button class="btn lite" type="button" id="bk-restore">שחזור מהגיבוי</button>
+      <p class="small">שחזור מוסיף את הקופונים מהגיבוי לאלה שכבר כאן, בלי למחוק ובלי לשכפל.</p>
+    </details>
   </section>
   <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -530,6 +541,35 @@ $("#clr").addEventListener("click",()=>{$("#q").value="";render();$("#q").focus(
 $("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;store.cat=cat;save();render()});
 $("#funcats").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;fcat=b.dataset.f;renderFun()});
 $("#clublist").addEventListener("change",e=>{const i=e.target.closest("[data-club]");if(!i)return;store.on[i.dataset.club]=i.checked;save();render()});
+/* ===== גיבוי ושחזור ===== */
+const NATIVE=window.ClubItNative;
+const b64e=t=>btoa(unescape(encodeURIComponent(t)));
+const b64d=t=>decodeURIComponent(escape(atob(t)));
+function backupText(){return "CLUBIT1:"+b64e(JSON.stringify({v:1,at:today(),mine:store.mine,on:store.on}));}
+if(NATIVE&&NATIVE.share)$("#bk-share").hidden=false;
+$("#bk-copy").addEventListener("click",()=>{if(!store.mine.length&&!confirm("אין עדיין קופונים. להעתיק גיבוי רק של בחירת המועדונים?"))return;copyText(backupText())});
+$("#bk-share").addEventListener("click",()=>{try{NATIVE.share(backupText())}catch(e){toast("לא הצלחתי לפתוח שליחה")}});
+$("#bk-restore").addEventListener("click",()=>{
+  const raw=$("#bk-text").value.replace(/\s+/g,"");
+  let d;try{if(!raw.startsWith("CLUBIT1:"))throw 0;d=JSON.parse(b64d(raw.slice(8)));if(!Array.isArray(d.mine))throw 0;}
+  catch(e){alert("זה לא נראה כמו גיבוי של Club it. צריך להדביק את כל הטקסט, מ-CLUBIT1 ועד הסוף.");return;}
+  const str=v=>typeof v==="string"?v:"";
+  const have=new Set(store.mine.map(m=>m.id));
+  let added=0;
+  for(const m of d.mine){
+    if(!m||typeof m!=="object"||!str(m.name))continue;
+    const id=str(m.id)||Date.now().toString(36)+added;
+    if(have.has(id))continue;
+    const bal=m.bal===""||m.bal==null?"":Math.max(0,Number(m.bal)||0);
+    store.mine.push({id,name:str(m.name),stores:Array.isArray(m.stores)?m.stores.filter(x=>typeof x==="string"):[],bal,
+      link:safeLink(m.link)?m.link:"",exp:/^\d{4}-\d{2}-\d{2}$/.test(m.exp||"")?m.exp:"",note:str(m.note),
+      kind:m.kind==="multipass"?"multipass":"",num:str(m.num),code:str(m.code)});
+    have.add(id);added++;
+  }
+  if(d.on&&typeof d.on==="object")for(const k of Object.keys(CLUBS))if(typeof d.on[k]==="boolean"&&!(k in store.on))store.on[k]=d.on[k];
+  save();$("#bk-text").value="";renderMine();
+  toast(added?(added===1?"נוסף קופון אחד":"נוספו "+added+" קופונים"):"כל הקופונים מהגיבוי כבר כאן");
+});
 addEventListener("hashchange",show);
 show();
 }

@@ -7,12 +7,12 @@ def buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
 
 android {
     namespace "com.baktana.clubit"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.baktana.clubit"
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode buildNumber
         versionName "1.0.${buildNumber}"
     }
@@ -35,10 +35,31 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig true
+    }
+
+    // sideload: the APK from GitHub, with in-app update (unchanged).
+    // play: the Google Play edition, its own package name so both can sit side by side,
+    // no in-app update and no "install unknown apps" permission (Play updates it).
+    flavorDimensions "store"
+    productFlavors {
+        sideload {
+            dimension "store"
+            buildConfigField "boolean", "PLAY_STORE", "false"
+        }
+        play {
+            dimension "store"
+            applicationIdSuffix ".play"
+            buildConfigField "boolean", "PLAY_STORE", "true"
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.fixed
+            // The Play bundle is built unsigned and signed afterwards with the Play upload key.
+            signingConfig System.getenv("UNSIGNED") ? null : signingConfigs.fixed
         }
     }
 
