@@ -1,0 +1,19 @@
+name: Store screenshots
+on:
+  push:
+    branches: [store-screenshots]
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core fonts-noto-color-emoji culmus
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: mkdir -p shots && node .github/store-shots/shoot.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots/
