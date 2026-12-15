@@ -15,6 +15,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import org.json.JSONObject;
 
 /**
  * Club it shows the benefits page bundled in assets/index.html.
@@ -30,13 +32,17 @@ public class MainActivity extends Activity {
             "com.onoapps.cal4u",
             "com.hapoalim.loyalty"));
     private WebView web;
+    private FrameLayout root;
     private UpdateChecker updates;
+    private CalStoreReader calStore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.addView(web);
+        setContentView(root);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -138,6 +144,32 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        /**
+         * Reads every benefit in Cal's experience store, in the background (see CalStoreReader).
+         * The page asks at most once a day; the result comes back to window.onCalStore(text).
+         */
+        @JavascriptInterface
+        public void readCalStore() {
+            runOnUiThread(() -> {
+                if (calStore != null || isFinishing()) return;
+                calStore = new CalStoreReader(MainActivity.this, root, json -> {
+                    calStore = null;
+                    String arg = json == null ? "null" : JSONObject.quote(json);
+                    web.evaluateJavascript("window.onCalStore&&window.onCalStore(" + arg + ")", null);
+                });
+                calStore.start();
+            });
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (calStore != null) {
+            calStore.cancel();
+            calStore = null;
+        }
+        super.onDestroy();
     }
 
     @Override
