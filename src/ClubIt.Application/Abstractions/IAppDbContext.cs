@@ -14,6 +14,8 @@ public interface IAppDbContext
     DbSet<BenefitBranch> BenefitBranches { get; }
     DbSet<Household> Households { get; }
     DbSet<HouseholdClub> HouseholdClubs { get; }
+    DbSet<ShareGroup> ShareGroups { get; }
+    DbSet<ShareMember> ShareMembers { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

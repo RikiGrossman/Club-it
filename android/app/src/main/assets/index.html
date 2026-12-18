@@ -102,6 +102,13 @@ h2{font-size:22px;margin:18px 0 6px}
 .mini{height:32px;border:1.5px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer}
 #toast{position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:50}
 #toast[hidden]{display:none}
+.form .pick{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin:12px 0 2px}
+.form .pick[hidden]{display:none}
+.pick input{width:20px;height:20px;accent-color:var(--acc)}
+.who{font-size:15px;font-weight:700;margin:18px 2px 8px}
+.who small{font-weight:400;color:var(--mute)}
+.code{font-size:28px;font-weight:800;letter-spacing:4px;direction:ltr;unicode-bidi:isolate;text-align:center;background:var(--bg);border-radius:12px;padding:10px;margin:10px 0;user-select:all;-webkit-user-select:all}
+.mem-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 .form textarea.fld{height:96px;padding:10px 12px;resize:vertical;direction:ltr}
 @media (prefers-reduced-motion:reduce){.sw span,.sw span::after{transition:none}}
 </style>
@@ -151,7 +158,8 @@ h2{font-size:22px;margin:18px 0 6px}
         <input class="fld" id="m-num" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="המספר המלא שעל הכרטיס או בהודעה">
         <label for="m-code">CVV (לא חובה, רק אם נדרש)</label>
         <input class="fld" id="m-code" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="הקוד הקצר שעל הכרטיס, אם יש">
-        <p class="small">המספרים נשמרים רק בטלפון הזה, כמו שאר הקופונים.</p>
+        <p class="small" id="m-local">המספרים נשמרים רק בטלפון הזה, כמו שאר הקופונים.</p>
+        <label class="pick" id="m-sharerow" hidden><input type="checkbox" id="m-share" checked> לשתף את הקופון הזה עם הקבוצה</label>
         <label for="m-bal">יתרה (₪)</label>
         <input class="fld" id="m-bal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="כמה כסף נשאר בקופון">
         <label for="m-stores">איפה אפשר לממש (אפשר כמה, עם פסיק)</label>
@@ -168,6 +176,10 @@ h2{font-size:22px;margin:18px 0 6px}
     </details>
     <p class="count" id="mcnt"></p>
     <div class="list" id="mlist"></div>
+    <details class="form" id="shbox" hidden>
+      <summary id="shtitle">שיתוף קופונים עם בן או בת זוג</summary>
+      <div id="shbody"></div>
+    </details>
     <details class="form" id="bkbox">
       <summary>גיבוי והעברה לטלפון או לגרסה אחרת</summary>
       <p class="small">הגיבוי הוא טקסט אחד עם כל הקופונים ובחירת המועדונים. הוא כולל את המספרים וה-CVV, אז כדאי לשמור אותו רק אצלך.</p>
@@ -448,7 +460,7 @@ const norm=s=>String(s).toLowerCase().replace(/[֑-ׇ]/g,"").replace(/[׳'"״`.\
 const cnt=n=>n===1?"הטבה אחת":n+" הטבות";
 const nf=n=>Number(n).toLocaleString("he-IL",{maximumFractionDigits:1});
 let store={};try{store=JSON.parse(localStorage.getItem("clubit")||"{}")}catch(e){}
-const save=()=>{try{localStorage.setItem("clubit",JSON.stringify(store))}catch(e){}};
+const save=(noSync)=>{try{localStorage.setItem("clubit",JSON.stringify(store))}catch(e){}if(!noSync)shPushSoon();};
 store.on=store.on||{};
 store.mine=Array.isArray(store.mine)?store.mine:[];
 const isOn=c=>store.on[c]!==false;
@@ -493,7 +505,7 @@ const expired=m=>m.exp&&m.exp<today();
 const fmtDate=d=>d?d.split("-").reverse().join("."):"";
 function mineMatch(q){
   const words=q.split(" ");
-  return store.mine.filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+(isMP(m)?" מולטיפאס מולטיפס multipass":"")+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))})
+  return store.mine.concat(sharedCoupons()).filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+(isMP(m)?" מולטיפאס מולטיפס multipass":"")+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))})
     .sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
 }
 const safeLink=u=>/^https?:\/\/[^\s]+$/i.test(u||"");
@@ -511,7 +523,7 @@ function copyText(t){
 function mineCard(m){
   const st=(m.stores||[]).join(", ");
   const used=m.bal!==""&&Number(m.bal)<=0;
-  const tag=expired(m)?`<span class="tag t-old">פג תוקף</span>`:used?`<span class="tag t-old">נוצל</span>`:`<span class="tag t-mine">שלי</span>`;
+  const tag=expired(m)?`<span class="tag t-old">פג תוקף</span>`:used?`<span class="tag t-old">נוצל</span>`:`<span class="tag t-mine">${m.owner?"של "+esc(m.owner):"שלי"}</span>`;
   return `<article class="mine" data-id="${m.id}"><div>
     <div class="meta">${tag}${m.exp?`<span class="tag t-pl">עד ${esc(fmtDate(m.exp))}</span>`:""}</div>
     <h3 class="brand">${esc(m.name)}</h3>
@@ -527,15 +539,17 @@ function renderMine(){
   const list=store.mine.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
   const tot=list.filter(m=>!expired(m)&&m.bal!=="").reduce((t,m)=>t+Number(m.bal),0);
   $("#mcnt").textContent=list.length?`${list.length===1?"קופון אחד":list.length+" קופונים"}${tot?`, יתרה של ${nf(tot)} ₪ בתוקף`:""}`:"";
-  $("#mlist").innerHTML=list.length?list.map(m=>mineCard(m).replace(/<\/article>$/,`<div class="acts">
+  renderShare();
+  $("#mlist").innerHTML=(list.length?list.map(m=>mineCard(m).replace(/<\/article>$/,`<div class="acts">
       <label class="small" for="b-${m.id}">יתרה</label><input class="fld" id="b-${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${m.bal}">
       <button class="btn lite" type="button" data-save="${m.id}">עדכון יתרה</button>
       <button class="btn lite" type="button" data-edit="${m.id}">עריכה</button>
       <button class="btn del" type="button" data-del="${m.id}">מחיקה</button></div></article>`)).join("")
-    :`<div class="empty">עוד אין כאן קופונים.<br>אפשר להוסיף שובר או תו שקנית, ואז הוא יופיע בחיפוש של החנות.</div>`;
+    :`<div class="empty">עוד אין כאן קופונים.<br>אפשר להוסיף שובר או תו שקנית, ואז הוא יופיע בחיפוש של החנות.</div>`)+sharedSections();
 }
 function resetForm(){
   $("#addform").reset();$("#m-id").value="";
+  $("#m-share").checked=true;
   $("#formtitle").textContent="+ הוספת קופון";$("#m-cancel").hidden=true;$("#addbox").open=false;
 }
 $("#addform").addEventListener("submit",e=>{
@@ -548,7 +562,8 @@ $("#addform").addEventListener("submit",e=>{
     stores:$("#m-stores").value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean),
     bal:$("#m-bal").value===""?"":Math.max(0,Number($("#m-bal").value)),
     link,exp:$("#m-exp").value||"",note:$("#m-note").value.trim(),
-    kind:$("#m-kind").value,num:cleanNum($("#m-num").value),code:cleanNum($("#m-code").value)};
+    kind:$("#m-kind").value,num:cleanNum($("#m-num").value),code:cleanNum($("#m-code").value),
+    shared:$("#m-share").checked};
   const id=$("#m-id").value;
   const old=id&&store.mine.find(x=>x.id===id);
   if(old)Object.assign(old,data);else store.mine.push({id:Date.now().toString(36),...data});
@@ -559,8 +574,8 @@ $("#m-name").addEventListener("input",()=>{if(/מולטיפ|multipass/i.test($("
 /* העתקה והצגת קוד, גם ברשימה וגם בחיפוש */
 document.addEventListener("click",e=>{
   const c=e.target.closest("[data-copy]"),r=e.target.closest("[data-reveal]");
-  if(c){const m=store.mine.find(x=>x.id===c.dataset.cid);if(m)copyText(c.dataset.copy==="code"?m.code:String(m.num).replace(/\s+/g,""));}
-  if(r){const m=store.mine.find(x=>x.id===r.dataset.reveal);const b=r.closest("article").querySelector(`[data-code="${r.dataset.reveal}"]`);
+  if(c){const m=findCoupon(c.dataset.cid);if(m)copyText(c.dataset.copy==="code"?m.code:String(m.num).replace(/\s+/g,""));}
+  if(r){const m=findCoupon(r.dataset.reveal);const b=r.closest("article").querySelector(`[data-code="${r.dataset.reveal}"]`);
     if(m&&b){const hid=b.textContent==="•••";b.textContent=hid?m.code:"•••";r.textContent=hid?"הסתרה":"הצגה";}}
 });
 $("#mlist").addEventListener("click",e=>{
@@ -568,7 +583,7 @@ $("#mlist").addEventListener("click",e=>{
   if(ed){const m=store.mine.find(x=>x.id===ed.dataset.edit);
     $("#m-id").value=m.id;$("#m-name").value=m.name;$("#m-bal").value=m.bal;$("#m-stores").value=(m.stores||[]).join(", ");
     $("#m-link").value=m.link||"";$("#m-exp").value=m.exp||"";$("#m-note").value=m.note||"";
-    $("#m-kind").value=isMP(m)?"multipass":"";$("#m-num").value=m.num||"";$("#m-code").value=m.code||"";
+    $("#m-kind").value=isMP(m)?"multipass":"";$("#m-num").value=m.num||"";$("#m-code").value=m.code||"";$("#m-share").checked=m.shared!==false;
     $("#formtitle").textContent="עריכת "+m.name;$("#m-cancel").hidden=false;$("#addbox").open=true;
     $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();}
   if(s){const m=store.mine.find(x=>x.id===s.dataset.save);const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();}
@@ -632,6 +647,142 @@ $("#bk-restore").addEventListener("click",()=>{
   save();$("#bk-text").value="";renderMine();
   toast(added?(added===1?"נוסף קופון אחד":"נוספו "+added+" קופונים"):"כל הקופונים מהגיבוי כבר כאן");
 });
+
+/* ===== שיתוף קופונים עם בן או בת זוג =====
+   בלי חשבונות: אחד יוצר קבוצה ומקבל קוד, השני מצטרף עם הקוד. כל אחד שולח לשרת רק את הקופונים שלו
+   (אלה שלא סימנת "לא לשתף"), ורואה את הקופונים של האחרים. הקופונים של האחרים מופיעים גם בחיפוש חנות.
+   האפליקציה מדברת עם השרת דרך ClubItNative.shareRequest (ShareClient.java). */
+const SHARE_ON=!!(NATIVE&&NATIVE.shareRequest&&NATIVE.canShare&&NATIVE.canShare());
+const shWait={};let shSeq=0,shTimer=0,shBusy=false,shErr="";
+window.onShareDone=(id,status,text)=>{const f=shWait[id];delete shWait[id];if(f)f(status,text)};
+function shareCall(method,path,body,token){
+  return new Promise((resolve,reject)=>{
+    const id="s"+(++shSeq);
+    shWait[id]=(status,text)=>{
+      let j=null;try{j=text?JSON.parse(text):null}catch(e){}
+      if(status>=200&&status<300)return resolve(j);
+      const first=j&&j.errors?Object.values(j.errors)[0]:null;
+      reject({status,msg:status===0?"אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.":(first&&first[0])||(j&&j.title)||"השרת לא הצליח. אפשר לנסות שוב."});
+    };
+    NATIVE.shareRequest(id,method,path,token||"",body?JSON.stringify(body):"");
+  });
+}
+/* קופון שהגיע מאדם אחר: רק שדות מוכרים ובטוחים, מזהה בטוח, וסימון של בעל הקופון */
+function cleanShared(list,ownerId,owner){
+  const str=v=>typeof v==="string"?v.slice(0,300):"";
+  return (Array.isArray(list)?list:[]).slice(0,300).filter(m=>m&&typeof m==="object"&&str(m.name)).map((m,i)=>({
+    id:"o"+ownerId+"-"+(str(m.id).replace(/[^\w-]/g,"")||i),owner,name:str(m.name),
+    stores:Array.isArray(m.stores)?m.stores.filter(x=>typeof x==="string").map(x=>x.slice(0,100)).slice(0,20):[],
+    bal:m.bal===""||m.bal==null?"":Math.max(0,Number(m.bal)||0),
+    link:safeLink(str(m.link))?str(m.link):"",exp:/^\d{4}-\d{2}-\d{2}$/.test(m.exp||"")?m.exp:"",note:str(m.note),
+    kind:m.kind==="multipass"?"multipass":"",num:str(m.num),code:str(m.code)}));
+}
+function sharedCoupons(){return store.share&&Array.isArray(store.share.others)?store.share.others.flatMap(o=>o.coupons):[]}
+const findCoupon=id=>store.mine.find(x=>x.id===id)||sharedCoupons().find(x=>x.id===id);
+const myShared=()=>store.mine.filter(m=>m.shared!==false);
+const shKey=()=>JSON.stringify(myShared());
+function applyGroup(g){
+  const s=store.share;s.code=String(g.joinCode||s.code);
+  s.others=(g.members||[]).filter(m=>!m.isMe).map(m=>{
+    const id=String(m.id).replace(/[^\w-]/g,"").slice(0,12),name=String(m.displayName||"").slice(0,60);
+    return{id,name,at:String(m.updatedAtUtc||""),coupons:cleanShared(m.coupons,id,name)};
+  });
+  s.at=Date.now();
+}
+function shLost(e){
+  if(e.status===401){store.share=null;save(true);toast("הקבוצה נסגרה, או שהוסרת ממנה");return true}
+  return false;
+}
+function shRefresh(){const v=location.hash.slice(1);if(v==="mine")renderMine();else if(v==="search")render()}
+async function shPull(manual){
+  const s=store.share;if(!s||shBusy)return;
+  shBusy=true;shErr="";if(manual)renderShare();
+  try{applyGroup(await shareCall("GET","/api/share",null,s.token));save(true);if(manual)toast("עודכן")}
+  catch(e){if(!shLost(e)){shErr=e.msg;if(manual)toast(e.msg)}}
+  shBusy=false;shRefresh();
+}
+function shPushSoon(){
+  if(!store.share)return;
+  clearTimeout(shTimer);shTimer=setTimeout(shPush,1500);
+}
+async function shPush(){
+  const s=store.share;if(!s)return;
+  const key=shKey();if(key===s.pushed)return;
+  try{await shareCall("PUT","/api/share/coupons",{coupons:myShared()},s.token);s.pushed=key;save(true);shErr=""}
+  catch(e){if(!shLost(e))shErr=e.msg;shRefresh()}
+}
+async function shStart(kind){
+  const name=($("#sh-name")||{}).value.trim(),code=kind==="join"?$("#sh-code").value.trim():"";
+  if(!name){toast("צריך להזין שם, כדי שהאחרים יידעו של מי הקופונים");return}
+  if(kind==="join"&&!code){toast("צריך להזין את הקוד שקיבלת");return}
+  if(shBusy)return;shBusy=true;shErr="";renderShare();
+  try{
+    const coupons=myShared();
+    const r=kind==="join"?await shareCall("POST","/api/share/join",{joinCode:code,displayName:name,coupons})
+                         :await shareCall("POST","/api/share",{displayName:name,coupons});
+    store.share={token:String(r.token),name,code:"",others:[],pushed:JSON.stringify(coupons),at:0};
+    applyGroup(r.group);save(true);
+    toast(kind==="join"?"הצטרפת. הקופונים של האחרים מופיעים עכשיו":"נוצרה קבוצה. אפשר לשלוח את הקוד");
+  }catch(e){shErr=e.msg;toast(e.msg)}
+  shBusy=false;shRefresh();
+}
+async function shLeave(){
+  if(!confirm("לצאת מהקבוצה? הקופונים שלך יימחקו מהשרת ולא יופיעו אצל האחרים. הקופונים שבטלפון שלך נשארים."))return;
+  const s=store.share;if(!s||shBusy)return;shBusy=true;
+  try{await shareCall("DELETE","/api/share",null,s.token)}catch(e){if(e.status!==401){shBusy=false;toast(e.msg);return}}
+  store.share=null;save(true);shBusy=false;toast("יצאת מהקבוצה");shRefresh();
+}
+function sharedSections(){
+  const s=store.share;if(!s)return "";
+  const out=s.others.map(o=>{
+    const list=o.coupons.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
+    return `<p class="who">הקופונים של ${esc(o.name)} <small>${list.length?(list.length===1?"קופון אחד":list.length+" קופונים"):""}</small></p>`+
+      (list.length?list.map(mineCard).join(""):`<div class="empty">${esc(o.name)} עוד לא שיתף קופונים.</div>`);
+  });
+  return out.join("");
+}
+function renderShare(){
+  const box=$("#shbox");
+  box.hidden=!SHARE_ON;$("#m-sharerow").hidden=!SHARE_ON;
+  if(!SHARE_ON)return;
+  const s=store.share;
+  $("#shtitle").textContent=s?"שיתוף קופונים: "+(s.others.length?"עם "+s.others.map(o=>o.name).join(", "):"הקבוצה שלי"):"שיתוף קופונים עם בן או בת זוג";
+  $("#m-local").textContent=s?"הקופונים שמסומנים לשיתוף נשמרים גם בשרת, ורואים אותם רק אנשי הקבוצה.":"המספרים נשמרים רק בטלפון הזה, כמו שאר הקופונים.";
+  const dis=shBusy?" disabled":"";
+  if(!s){
+    $("#shbody").innerHTML=`<p class="small">כך הקופונים של מי שאת/ה משתפ/ת יופיעו גם אצלך, בחיפוש חנות וברשימה. בלי חשבון: אחד יוצר קבוצה ושולח את הקוד לשני.</p>
+      <p class="small"><b>שימו לב:</b> כשמשתפים, הקופונים שלך (כולל המספרים וה-CVV) נשמרים בשרת של Club it ורואים אותם כל מי שבקבוצה. אפשר לסמן קופון בודד "לא לשתף", ולצאת מהקבוצה בכל רגע.</p>
+      <label for="sh-name">השם שלך (יוצג לאחרים)</label>
+      <input class="fld" id="sh-name" maxlength="60" autocomplete="off" placeholder="למשל: ריקי">
+      <button class="btn" type="button" id="sh-create"${dis}>יצירת קבוצה חדשה</button>
+      <label for="sh-code">או הצטרפות עם קוד שקיבלת</label>
+      <input class="fld" id="sh-code" dir="ltr" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="XXXXXXXX">
+      <button class="btn lite" type="button" id="sh-join"${dis}>הצטרפות</button>
+      ${shBusy?`<p class="small">מתחבר לשרת. בפעם הראשונה זה יכול לקחת כדקה...</p>`:shErr?`<p class="small">${esc(shErr)}</p>`:""}`;
+    $("#sh-create").onclick=()=>shStart("create");$("#sh-join").onclick=()=>shStart("join");
+    return;
+  }
+  const invite=`הצטרפו אליי לקופונים המשותפים ב-Club it: ב"הקופונים שלי" פותחים "שיתוף קופונים", בוחרים הצטרפות ומזינים את הקוד ${s.code}`;
+  $("#shbody").innerHTML=`<p class="small">את/ה בקבוצה בשם <b>${esc(s.name)}</b>. מי שיזין את הקוד הזה יצטרף:</p>
+    <div class="code">${esc(s.code)}</div>
+    <button class="btn" type="button" id="sh-copy">העתקת הקוד</button>
+    <button class="btn lite" type="button" id="sh-send" ${NATIVE.shareWith?"":"hidden"}>שליחת הזמנה</button>
+    <div class="sec">בקבוצה</div>
+    <div class="mem-row"><span>${esc(s.name)} (את/ה)</span><span class="small">${myShared().length} קופונים משותפים</span></div>
+    ${s.others.map(o=>`<div class="mem-row"><span>${esc(o.name)}</span><span class="small">${o.coupons.length} קופונים</span></div>`).join("")||`<p class="small">עוד אין אף אחד אחר. שלחו את הקוד.</p>`}
+    <button class="btn lite" type="button" id="sh-pull"${dis}>${shBusy?"מעדכן...":"רענון"}</button>
+    <button class="btn del" type="button" id="sh-leave"${dis}>יציאה מהקבוצה</button>
+    ${shErr?`<p class="small">${esc(shErr)}</p>`:""}`;
+  $("#sh-copy").onclick=()=>copyText(s.code);
+  if(NATIVE.shareWith)$("#sh-send").onclick=()=>{try{NATIVE.shareWith("שיתוף קופונים ב-Club it",invite)}catch(e){toast("לא הצלחתי לפתוח שליחה")}};
+  $("#sh-pull").onclick=()=>shPull(true);$("#sh-leave").onclick=shLeave;
+}
+if(SHARE_ON&&store.share){
+  // On opening, and on coming back to the app: send my latest coupons and read everyone else's.
+  const sync=()=>{if(document.visibilityState==="visible"){shPush();shPull(false)}};
+  document.addEventListener("visibilitychange",sync);
+  setTimeout(sync,300);
+}
 addEventListener("hashchange",show);
 show();
 /* חנות החוויות של כאל: פעם ביום האפליקציה קוראת את כל ההטבות בחנות, ברקע. בלי אינטרנט נשארים עם הרשימה הקודמת. */

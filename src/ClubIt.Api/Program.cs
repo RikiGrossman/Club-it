@@ -60,6 +60,14 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitsPerMinute", 20),
             Window = TimeSpan.FromMinutes(1)
         }));
+    // Sharing has no login, so join codes are guessable only slowly: a few joins a minute per address.
+    options.AddPolicy(RateLimitPolicies.Share, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:SharePermitsPerMinute", 60),
+            Window = TimeSpan.FromMinutes(1)
+        }));
 });
 
 builder.Services.AddOpenApi();

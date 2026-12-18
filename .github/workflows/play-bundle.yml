@@ -25,6 +25,7 @@ jobs:
       - name: Build bundle
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+          CLUBIT_SHARE_URL: ${{ vars.CLUBIT_API_URL }}
           UNSIGNED: "1"
         run: gradle -p android bundlePlayRelease --no-daemon
       - name: Publish

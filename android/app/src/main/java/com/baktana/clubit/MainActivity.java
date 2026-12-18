@@ -145,6 +145,48 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Like share(text), with the subject the page chooses (e.g. an invitation to share coupons). */
+        @JavascriptInterface
+        public void shareWith(String subject, String text) {
+            if (text == null || text.length() > 10_000) return;
+            final String subj = subject == null ? "Club it" : subject;
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, subj);
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, subj));
+                } catch (ActivityNotFoundException ignored) {
+                    // nothing can receive text
+                }
+            });
+        }
+
+        /** Whether the build knows a sharing server. The page hides sharing when it does not. */
+        @JavascriptInterface
+        public boolean canShare() {
+            return BuildConfig.SHARE_API_URL.startsWith("https://");
+        }
+
+        /**
+         * Talks to the sharing server for the page (a local page cannot call a server itself).
+         * Only /api/share on the configured server can be reached, whatever the page asks.
+         * The answer comes back to window.onShareDone(id, httpStatus, text); status 0 means no connection.
+         */
+        @JavascriptInterface
+        public void shareRequest(String id, String method, String path, String token, String body) {
+            if (id == null || !canShare() || !ShareClient.allowed(method, path)) {
+                callShareDone(id, 400, "");
+                return;
+            }
+            new Thread(() -> {
+                int[] status = {0};
+                String text = ShareClient.call(BuildConfig.SHARE_API_URL, method, path, token, body, status);
+                callShareDone(id, status[0], text);
+            }).start();
+        }
+
         /**
          * Reads every benefit in Cal's experience store, in the background (see CalStoreReader).
          * The page asks at most once a day; the result comes back to window.onCalStore(text).
@@ -161,6 +203,15 @@ public class MainActivity extends Activity {
                 calStore.start();
             });
         }
+    }
+
+    private void callShareDone(String id, int status, String text) {
+        if (id == null) return;
+        String js = "window.onShareDone&&window.onShareDone(" + JSONObject.quote(id) + "," + status + ","
+                + JSONObject.quote(text == null ? "" : text) + ")";
+        runOnUiThread(() -> {
+            if (!isFinishing()) web.evaluateJavascript(js, null);
+        });
     }
 
     @Override

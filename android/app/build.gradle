@@ -15,6 +15,10 @@ android {
         targetSdk 36
         versionCode buildNumber
         versionName "1.0.${buildNumber}"
+        // The Club it server used for sharing coupons with another person (see ShareClient in MainActivity).
+        // Set CLUBIT_SHARE_URL in the cloud build to point at your own deployment; empty turns sharing off.
+        def shareUrl = System.getenv("CLUBIT_SHARE_URL") ?: "https://clubit-api.onrender.com"
+        buildConfigField "String", "SHARE_API_URL", "\"${shareUrl}\""
     }
 
     signingConfigs {

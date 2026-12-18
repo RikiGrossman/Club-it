@@ -17,7 +17,7 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -787,6 +787,67 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClubIt.Domain.Entities.ShareGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("JoinCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JoinCode")
+                        .IsUnique();
+
+                    b.ToTable("ShareGroups");
+                });
+
+            modelBuilder.Entity("ClubIt.Domain.Entities.ShareMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CouponsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ShareMembers");
+                });
+
             modelBuilder.Entity("ClubIt.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1089,6 +1150,17 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                     b.Navigation("Merchant");
                 });
 
+            modelBuilder.Entity("ClubIt.Domain.Entities.ShareMember", b =>
+                {
+                    b.HasOne("ClubIt.Domain.Entities.ShareGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
             modelBuilder.Entity("ClubIt.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.HasOne("ClubIt.Domain.Entities.Household", "Household")
@@ -1185,6 +1257,11 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                     b.Navigation("Benefits");
 
                     b.Navigation("Branches");
+                });
+
+            modelBuilder.Entity("ClubIt.Domain.Entities.ShareGroup", b =>
+                {
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

@@ -19,6 +19,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BenefitBranch> BenefitBranches => Set<BenefitBranch>();
     public DbSet<Household> Households => Set<Household>();
     public DbSet<HouseholdClub> HouseholdClubs => Set<HouseholdClub>();
+    public DbSet<ShareGroup> ShareGroups => Set<ShareGroup>();
+    public DbSet<ShareMember> ShareMembers => Set<ShareMember>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
