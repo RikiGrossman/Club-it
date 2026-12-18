@@ -11,8 +11,7 @@ services:
     dockerContext: .
     healthCheckPath: /health
     autoDeploy: true
-    # Deploys this branch until it is merged; then change it to main.
-    branch: claude/charming-brown-8vipce
+    branch: main
     envVars:
       - key: DATABASE_URL
         fromDatabase:
