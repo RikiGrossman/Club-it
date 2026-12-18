@@ -1,5 +1,6 @@
 # Render Blueprint: the Club it API as a free Docker web service.
-# The database is external (e.g. Neon); paste its connection URL as DATABASE_URL when creating the Blueprint.
+# The database is a free Render Postgres (deleted by Render after 30 days; switch to a paid plan or an external
+# database such as Neon to keep the data, and then set DATABASE_URL by hand instead of fromDatabase).
 services:
   - type: web
     name: clubit-api
@@ -10,12 +11,23 @@ services:
     dockerContext: .
     healthCheckPath: /health
     autoDeploy: true
+    # Deploys this branch until it is merged; then change it to main.
+    branch: claude/charming-brown-8vipce
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: clubit-db
+          property: connectionString
       - key: Jwt__SigningKey
         generateValue: true
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
       - key: PORT
         value: "8080"
+
+databases:
+  - name: clubit-db
+    plan: free
+    region: frankfurt
+    databaseName: clubit_db
+    user: clubit_db_user
