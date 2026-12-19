@@ -17,6 +17,11 @@ public class AuthController(IAuthService auth) : ApiControllerBase
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken cancellationToken) =>
         await auth.RegisterAsync(request, cancellationToken);
 
+    /// <summary>Signs in with a Google ID token (or registers a new person, who also sends a household name or invite code).</summary>
+    [HttpPost("google")]
+    public async Task<ActionResult<AuthResponse>> Google(GoogleLoginRequest request, CancellationToken cancellationToken) =>
+        await auth.GoogleLoginAsync(request, cancellationToken);
+
     /// <summary>Signs in and returns a JWT.</summary>
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken) =>

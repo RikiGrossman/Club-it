@@ -36,6 +36,9 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
     public Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/login", request, cancellationToken);
 
+    public Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/google", request, cancellationToken);
+
     public Task<IReadOnlyList<ClubDto>> GetClubsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<ClubDto>>(HttpMethod.Get, "api/clubs", null, cancellationToken);
 

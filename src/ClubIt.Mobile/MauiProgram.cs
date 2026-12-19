@@ -26,6 +26,9 @@ public static class MauiProgram
 			sp.GetRequiredService<ISessionStore>(),
 			sp.GetRequiredService<IServerSettings>()));
 		services.AddSingleton<IClubItApi>(sp => sp.GetRequiredService<ClubItApiClient>());
+#if ANDROID
+		services.AddSingleton<IGoogleSignIn, GoogleSignInService>();
+#endif
 
 		services.AddTransient<LoginViewModel>();
 		services.AddTransient<SearchViewModel>();
