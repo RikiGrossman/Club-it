@@ -52,6 +52,56 @@ public class AuthTests(ClubItApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
+    public async Task Google_sign_in_creates_a_new_person_with_a_household()
+    {
+        var token = FakeGoogleTokenValidator.Token("g-1", "new-google@example.com", "דנה גוגל");
+        var response = await AnonymousClient().PostAsJsonAsync("/api/auth/google",
+            new GoogleLoginRequest(token, "בית גוגל", null), Json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var auth = (await response.Content.ReadFromJsonAsync<AuthResponse>(Json))!;
+        Assert.Equal("new-google@example.com", auth.User.Email);
+        Assert.Equal("דנה גוגל", auth.User.DisplayName);
+        Assert.Equal("בית גוגל", auth.User.HouseholdName);
+
+        // The same Google account signs in again, with no household details needed.
+        var again = await AnonymousClient().PostAsJsonAsync("/api/auth/google", new GoogleLoginRequest(token, null, null), Json);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(auth.User.Id, (await again.Content.ReadFromJsonAsync<AuthResponse>(Json))!.User.Id);
+    }
+
+    [Fact]
+    public async Task Google_sign_in_of_a_new_person_needs_a_household()
+    {
+        var token = FakeGoogleTokenValidator.Token("g-2", "no-household@example.com");
+        var response = await AnonymousClient().PostAsJsonAsync("/api/auth/google", new GoogleLoginRequest(token, null, null), Json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Google_sign_in_with_a_registered_email_signs_into_that_account()
+    {
+        var (_, registered) = await RegisterAsync();
+        var token = FakeGoogleTokenValidator.Token("g-3", registered.User.Email);
+
+        var response = await AnonymousClient().PostAsJsonAsync("/api/auth/google", new GoogleLoginRequest(token, null, null), Json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var auth = (await response.Content.ReadFromJsonAsync<AuthResponse>(Json))!;
+        Assert.Equal(registered.User.Id, auth.User.Id);
+        Assert.Equal(registered.User.HouseholdId, auth.User.HouseholdId);
+    }
+
+    [Fact]
+    public async Task Google_sign_in_with_an_invalid_token_is_rejected()
+    {
+        var response = await AnonymousClient().PostAsJsonAsync("/api/auth/google", new GoogleLoginRequest("not-a-google-token", "בית", null), Json);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Register_with_unknown_invite_code_fails()
     {
         var response = await AnonymousClient().PostAsJsonAsync("/api/auth/register",

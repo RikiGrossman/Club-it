@@ -33,7 +33,7 @@
 		<ApplicationVersion>1</ApplicationVersion>
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -54,6 +54,19 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+	</ItemGroup>
+
+	<ItemGroup Condition="$(TargetFramework.Contains('-android'))">
+		<!-- Sign in with Google: Android's Credential Manager and the Google ID token library -->
+		<PackageReference Include="Xamarin.AndroidX.Credentials" Version="1.6.0.1" />
+		<PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.6.0.3" />
+		<PackageReference Include="Xamarin.Google.Android.Libraries.Identity.GoogleId" Version="1.1.0.16" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Web client ID of the Google Cloud project, e.g. dotnet publish -p:GoogleWebClientId=1234-abc.apps.googleusercontent.com.
+		     Empty = the "Continue with Google" button stays hidden. -->
+		<AssemblyMetadata Include="GoogleWebClientId" Value="$(GoogleWebClientId)" />
 	</ItemGroup>
 
 	<ItemGroup>
