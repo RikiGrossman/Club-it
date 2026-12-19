@@ -5,11 +5,12 @@ namespace ClubIt.Mobile.Services;
 
 /// <summary>
 /// The API address saved on the device. Until the user sets one, the address baked in at build time
-/// (MSBuild property <c>ClubItApiUrl</c>) is used, and in debug builds the development machine.
+/// (MSBuild property <c>ClubItApiUrl</c>) is used, in debug builds the development machine, and otherwise the hosted server.
 /// </summary>
 public class PreferencesServerSettings : IServerSettings
 {
     private const string Key = "server_address";
+    private const string HostedServer = "https://clubit-api.onrender.com/";
 
     public PreferencesServerSettings()
     {
@@ -41,7 +42,8 @@ public class PreferencesServerSettings : IServerSettings
             ? new Uri("http://10.0.2.2:5136/")
             : new Uri("http://localhost:5136/");
 #else
-        return null;
+        // The hosted Club it server (render.yaml), so a release build works without asking for an address.
+        return new Uri(HostedServer);
 #endif
     }
 }
