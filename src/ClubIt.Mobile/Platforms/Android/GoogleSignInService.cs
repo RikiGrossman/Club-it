@@ -2,7 +2,6 @@ using System.Reflection;
 using Android.OS;
 using AndroidX.Core.Content;
 using AndroidX.Credentials;
-using AndroidX.Credentials.Exceptions;
 using ClubIt.Mobile.Core.Services;
 using Google.Android.Libraries.Identity.GoogleId;
 
@@ -65,18 +64,20 @@ public class GoogleSignInService : IGoogleSignIn
 
         public void OnError(Java.Lang.Object? error)
         {
-            switch (error)
+            // The error arrives as a plain Java object, so it is told apart by its class name.
+            var kind = error?.Class?.Name ?? string.Empty;
+            if (kind.EndsWith("GetCredentialCancellationException", StringComparison.Ordinal))
             {
-                case GetCredentialCancellationException:
-                    done.TrySetResult(null); // the person closed the picker
-                    break;
-                case NoCredentialException:
-                    done.TrySetException(new GoogleSignInException(
-                        "לא נמצא חשבון Google בטלפון. אפשר להוסיף חשבון בהגדרות הטלפון, או להתחבר עם אימייל וסיסמה."));
-                    break;
-                default:
-                    done.TrySetException(new GoogleSignInException("הכניסה עם Google לא הצליחה. נסו שוב."));
-                    break;
+                done.TrySetResult(null); // the person closed the picker
+            }
+            else if (kind.EndsWith("NoCredentialException", StringComparison.Ordinal))
+            {
+                done.TrySetException(new GoogleSignInException(
+                    "לא נמצא חשבון Google בטלפון. אפשר להוסיף חשבון בהגדרות הטלפון, או להתחבר עם אימייל וסיסמה."));
+            }
+            else
+            {
+                done.TrySetException(new GoogleSignInException("הכניסה עם Google לא הצליחה. נסו שוב."));
             }
         }
     }
