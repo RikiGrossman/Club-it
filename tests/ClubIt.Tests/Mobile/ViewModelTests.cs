@@ -37,6 +37,39 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
     }
 
     [Fact]
+    public async Task Login_view_model_resets_the_password_with_the_emailed_code()
+    {
+        var api = await SignedInApiAsync();
+        var email = Session.User!.Email;
+        var vm = new LoginViewModel(CreateApi(), Session, Navigation, Server) { Email = email };
+
+        vm.ShowForgotPasswordCommand.Execute(null);
+        Assert.True(vm.IsResetMode);
+        Assert.Equal("איפוס סיסמה", vm.Title);
+        Assert.False(vm.CanForgotPassword);
+
+        await vm.SendResetCodeCommand.ExecuteAsync(null);
+        Assert.Null(vm.ErrorMessage);
+        Assert.True(vm.ResetCodeSent);
+
+        vm.ResetCode = "000000" == Factory.Emails.LastCodeFor(email) ? "111111" : "000000";
+        vm.NewPassword = "NewPassword9";
+        await vm.ConfirmResetCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.ErrorMessage);
+        Assert.True(vm.IsResetMode);
+
+        vm.ResetCode = Factory.Emails.LastCodeFor(email);
+        await vm.ConfirmResetCommand.ExecuteAsync(null);
+        Assert.Null(vm.ErrorMessage);
+        Assert.False(vm.IsResetMode);
+        Assert.True(vm.HasInfo);
+
+        vm.Password = "NewPassword9";
+        await vm.SubmitCommand.ExecuteAsync(null);
+        Assert.True(Navigation.ShowedMain);
+    }
+
+    [Fact]
     public async Task Login_view_model_validates_and_saves_the_server_address()
     {
         var server = new InMemoryServerSettings();

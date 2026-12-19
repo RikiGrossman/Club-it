@@ -36,6 +36,12 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
     public Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/login", request, cancellationToken);
 
+    public Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<object?>(HttpMethod.Post, "api/auth/forgot-password", request, cancellationToken);
+
+    public Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<object?>(HttpMethod.Post, "api/auth/reset-password", request, cancellationToken);
+
     public Task<IReadOnlyList<ClubDto>> GetClubsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<ClubDto>>(HttpMethod.Get, "api/clubs", null, cancellationToken);
 

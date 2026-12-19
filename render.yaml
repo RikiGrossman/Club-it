@@ -19,6 +19,15 @@ services:
           property: connectionString
       - key: Jwt__SigningKey
         generateValue: true
+      # Password reset emails (SMTP). Fill in the values in Render; without Email__SmtpHost no email is sent.
+      - key: Email__SmtpHost
+        sync: false
+      - key: Email__UserName
+        sync: false
+      - key: Email__Password
+        sync: false
+      - key: Email__From
+        sync: false
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
       - key: PORT

@@ -13,6 +13,8 @@ public class ClubItApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"clubit-tests-{Guid.NewGuid():N}.db");
 
+    public FakeEmailSender Emails { get; } = new();
+
     public FakeClock Clock { get; } = new(new DateOnly(2026, 6, 15));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -27,6 +29,9 @@ public class ClubItApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton(Emails);
+            services.AddSingleton<IEmailSender>(Emails);
         });
     }
 
@@ -36,6 +41,27 @@ public class ClubItApiFactory : WebApplicationFactory<Program>
         SqliteConnection.ClearAllPools();
         File.Delete(_databasePath);
     }
+}
+
+/// <summary>Keeps the emails the API "sends" so tests can read the reset code.</summary>
+public class FakeEmailSender : IEmailSender
+{
+    private readonly List<(string To, string Subject, string Body)> _sent = [];
+
+    public IReadOnlyList<(string To, string Subject, string Body)> Sent
+    {
+        get { lock (_sent) { return [.. _sent]; } }
+    }
+
+    public Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken = default)
+    {
+        lock (_sent) { _sent.Add((to, subject, body)); }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The 6-digit code in the latest email sent to <paramref name="to"/>.</summary>
+    public string LastCodeFor(string to) =>
+        System.Text.RegularExpressions.Regex.Match(Sent.Last(m => m.To == to).Body, @"\d{6}").Value;
 }
 
 public class FakeClock(DateOnly today) : IClock

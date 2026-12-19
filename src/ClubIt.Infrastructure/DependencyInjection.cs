@@ -49,7 +49,19 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddErrorDescriber<HebrewIdentityErrorDescriber>();
+            .AddErrorDescriber<HebrewIdentityErrorDescriber>()
+            .AddDefaultTokenProviders();
+
+        // Password reset codes go out by SMTP when Email:SmtpHost is set; otherwise nothing is sent (and a warning is logged).
+        services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
+        if (string.IsNullOrWhiteSpace(configuration[$"{EmailOptions.SectionName}:SmtpHost"]))
+        {
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
+        }
+        else
+        {
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        }
 
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
