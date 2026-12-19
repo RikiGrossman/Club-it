@@ -13,6 +13,14 @@ public record RegisterRequest(
 
 public record LoginRequest(string Email, string Password);
 
+/// <summary>
+/// Sign in with Google: <see cref="IdToken"/> is the Google ID token the phone got from its account picker.
+/// A person who already has an account is signed in (and the Google account is linked to it, matched by
+/// the verified email). A new person must also send exactly one of <see cref="HouseholdName"/> or
+/// <see cref="InviteCode"/>, like <see cref="RegisterRequest"/>.
+/// </summary>
+public record GoogleLoginRequest(string IdToken, string? HouseholdName, string? InviteCode);
+
 public record AuthResponse(
     string Token,
     DateTime ExpiresAtUtc,

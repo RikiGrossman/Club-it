@@ -60,6 +60,11 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             <Label Text="מתחברים לשרת... בפעם הראשונה אחרי הפסקה זה יכול לקחת עד דקה."
                    IsVisible="{Binding IsBusy}" Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+            <!-- Sign in with Google: only where the phone and this build support it -->
+            <Button Text="המשך עם Google" Command="{Binding GoogleCommand}" IsVisible="{Binding GoogleAvailable}"
+                    IsEnabled="{Binding IsNotBusy}" Style="{StaticResource SecondaryButton}" />
+            <Label Text="משתמשים חדשים: ממלאים קודם שם משק בית או קוד הצטרפות (בהרשמה), ואז לוחצים על Google."
+                   IsVisible="{Binding ShowGoogleRegisterHint}" Style="{StaticResource Caption}" />
             <Button Text="{Binding ToggleModeText}" Command="{Binding ToggleModeCommand}" Style="{StaticResource SecondaryButton}" />
             <Button Text="הגדרות שרת" Command="{Binding ToggleServerSettingsCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource Gray500}" FontSize="13" />
