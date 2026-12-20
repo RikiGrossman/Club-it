@@ -102,6 +102,16 @@ public class AuthTests(ClubItApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
+    public async Task Google_sign_in_rejected_for_a_known_reason_says_why()
+    {
+        var response = await AnonymousClient().PostAsJsonAsync("/api/auth/google",
+            new GoogleLoginRequest(FakeGoogleTokenValidator.RejectedToken, "בית", null), Json);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains("סיבה ברורה", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Register_with_unknown_invite_code_fails()
     {
         var response = await AnonymousClient().PostAsJsonAsync("/api/auth/register",

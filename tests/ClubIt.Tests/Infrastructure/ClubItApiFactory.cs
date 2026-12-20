@@ -79,10 +79,18 @@ public class FakeClock(DateOnly today) : IClock
 /// </summary>
 public class FakeGoogleTokenValidator : IGoogleTokenValidator
 {
+    /// <summary>A token the fake refuses with a known reason, like Google Client ID mismatch.</summary>
+    public const string RejectedToken = "rejected-with-reason";
+
     public static string Token(string subject, string email, string name = "Test User") => $"google|{subject}|{email}|{name}";
 
     public Task<GoogleIdentity?> ValidateAsync(string idToken, CancellationToken cancellationToken = default)
     {
+        if (idToken == RejectedToken)
+        {
+            throw new GoogleTokenRejectedException("סיבה ברורה");
+        }
+
         var parts = idToken.Split('|');
         GoogleIdentity? identity = parts is ["google", var subject, var email, var name]
             ? new GoogleIdentity(subject, email, name)
