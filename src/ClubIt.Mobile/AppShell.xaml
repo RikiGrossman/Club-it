@@ -16,17 +16,17 @@
 
     <!-- Main navigation: bottom tabs. -->
     <TabBar Route="main">
-        <Tab Title="Club it" Route="home" Icon="tab_ticket.png">
+        <Tab Title="חיפוש חנות" Route="home" Icon="tab_search.png">
             <ShellContent ContentTemplate="{DataTemplate pages:HomePage}" />
         </Tab>
-        <Tab Title="חיפוש" Route="search" Icon="tab_search.png">
-            <ShellContent ContentTemplate="{DataTemplate pages:SearchPage}" />
+        <Tab Title="בילויים" Route="fun" Icon="tab_fun.png">
+            <ShellContent ContentTemplate="{DataTemplate pages:HomeFunPage}" />
         </Tab>
-        <Tab Title="יציאות" Route="entertainment" Icon="tab_ticket.png">
-            <ShellContent ContentTemplate="{DataTemplate pages:EntertainmentPage}" />
+        <Tab Title="הקופונים שלי" Route="mine" Icon="tab_ticket.png">
+            <ShellContent ContentTemplate="{DataTemplate pages:HomeMinePage}" />
         </Tab>
-        <Tab Title="הוספה" Route="add" Icon="tab_add.png">
-            <ShellContent ContentTemplate="{DataTemplate pages:BenefitEditPage}" />
+        <Tab Title="המועדונים שלי" Route="clubs" Icon="tab_clubs.png">
+            <ShellContent ContentTemplate="{DataTemplate pages:HomeClubsPage}" />
         </Tab>
         <Tab Title="הגדרות" Route="settings" Icon="tab_settings.png">
             <ShellContent ContentTemplate="{DataTemplate pages:ClubSettingsPage}" />

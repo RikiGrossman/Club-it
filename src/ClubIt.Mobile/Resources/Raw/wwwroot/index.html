@@ -60,6 +60,9 @@ nav.tabs{position:fixed;inset:auto 0 0 0;z-index:9;background:var(--card);border
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:500}
 nav.tabs a svg{width:24px;height:24px}
 nav.tabs a[aria-current=page]{color:var(--acc)}
+html.native nav.tabs{display:none}
+html.native main{padding-bottom:24px}
+html.native header{padding-top:max(env(safe-area-inset-top),30px)}
 .club{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .club h3{margin:0;font-size:20px}
@@ -114,6 +117,7 @@ h2{font-size:22px;margin:18px 0 6px}
 </style>
 </head>
 <body>
+<script>if(window.HybridWebView)document.documentElement.classList.add("native")</script>
 <header>
   <h1>Club <b>it</b></h1>
   <p class="sub" id="sub">כל ההטבות שלך במקום אחד</p>
@@ -272,8 +276,8 @@ h2{font-size:22px;margin:18px 0 6px}
   window.__bootWallet=async()=>{
     bridge=await waitBridge();
     if(!bridge)return;
-    /* Never hold the page for a sleeping free server: after 4 seconds open with what is cached and sync in the background. */
-    const first=await Promise.race([call("wallet-get"),new Promise(r=>setTimeout(()=>r(null),4000))]);
+    /* Never hold the page for a sleeping free server: after 1.5 seconds open with what is cached and sync in the background. */
+    const first=await Promise.race([call("wallet-get"),new Promise(r=>setTimeout(()=>r(null),1500))]);
     const adopt=r=>{
       if(!r||!r.ok)return false;
       if(localStorage.getItem(USER)!==r.userId){
