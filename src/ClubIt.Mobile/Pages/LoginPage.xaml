@@ -87,6 +87,11 @@
 
             <VerticalStackLayout Spacing="12" IsVisible="{Binding IsNotResetMode}">
             <Button Text="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsEnabled="{Binding IsNotBusy}" Margin="0,12,0,0" />
+            <!-- Sign in with Google: only where the phone and this build support it -->
+            <Button Text="המשך עם Google" Command="{Binding GoogleCommand}" IsVisible="{Binding GoogleAvailable}"
+                    IsEnabled="{Binding IsNotBusy}" Style="{StaticResource SecondaryButton}" />
+            <Label Text="משתמשים חדשים: ממלאים קודם שם משק בית או קוד הצטרפות (בהרשמה), ואז לוחצים על Google."
+                   IsVisible="{Binding ShowGoogleRegisterHint}" Style="{StaticResource Caption}" />
             <Button Text="שכחתי סיסמה" Command="{Binding ShowForgotPasswordCommand}" IsVisible="{Binding CanForgotPassword}"
                     BackgroundColor="Transparent" TextColor="{StaticResource Primary}" FontSize="14" />
             <Button Text="{Binding ToggleModeText}" Command="{Binding ToggleModeCommand}" Style="{StaticResource SecondaryButton}" />

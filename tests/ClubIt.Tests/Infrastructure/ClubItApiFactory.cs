@@ -32,6 +32,8 @@ public class ClubItApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IEmailSender>();
             services.AddSingleton(Emails);
             services.AddSingleton<IEmailSender>(Emails);
+            services.RemoveAll<IGoogleTokenValidator>();
+            services.AddSingleton<IGoogleTokenValidator, FakeGoogleTokenValidator>();
         });
     }
 
@@ -69,4 +71,22 @@ public class FakeClock(DateOnly today) : IClock
     public DateOnly Today { get; set; } = today;
 
     public DateTime UtcNow => Today.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc);
+}
+
+/// <summary>
+/// Stands in for Google in tests. A token is "google|subject|email|name"; anything else is rejected,
+/// like a token Google would not accept.
+/// </summary>
+public class FakeGoogleTokenValidator : IGoogleTokenValidator
+{
+    public static string Token(string subject, string email, string name = "Test User") => $"google|{subject}|{email}|{name}";
+
+    public Task<GoogleIdentity?> ValidateAsync(string idToken, CancellationToken cancellationToken = default)
+    {
+        var parts = idToken.Split('|');
+        GoogleIdentity? identity = parts is ["google", var subject, var email, var name]
+            ? new GoogleIdentity(subject, email, name)
+            : null;
+        return Task.FromResult(identity);
+    }
 }

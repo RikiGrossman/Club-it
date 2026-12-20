@@ -19,6 +19,14 @@ public record ForgotPasswordRequest(string Email);
 /// <summary>Sets a new password using the code that was emailed by the forgot-password request.</summary>
 public record ResetPasswordRequest(string Email, string Code, string NewPassword);
 
+/// <summary>
+/// Sign in with Google: <see cref="IdToken"/> is the Google ID token the phone got from its account picker.
+/// A person who already has an account is signed in (and the Google account is linked to it, matched by
+/// the verified email). A new person must also send exactly one of <see cref="HouseholdName"/> or
+/// <see cref="InviteCode"/>, like <see cref="RegisterRequest"/>.
+/// </summary>
+public record GoogleLoginRequest(string IdToken, string? HouseholdName, string? InviteCode);
+
 public record AuthResponse(
     string Token,
     DateTime ExpiresAtUtc,

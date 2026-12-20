@@ -68,6 +68,9 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<GoogleOptions>().Bind(configuration.GetSection(GoogleOptions.SectionName));
+        services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
+
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IClock, IsraelClock>();
         services.AddScoped<JwtTokenService>();

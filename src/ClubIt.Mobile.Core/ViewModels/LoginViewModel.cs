@@ -12,13 +12,20 @@ public partial class LoginViewModel : ViewModelBase
     private readonly ISessionStore _session;
     private readonly INavigationService _navigation;
     private readonly IServerSettings _server;
+    private readonly IGoogleSignIn? _google;
 
-    public LoginViewModel(IClubItApi api, ISessionStore session, INavigationService navigation, IServerSettings server)
+    public LoginViewModel(
+        IClubItApi api,
+        ISessionStore session,
+        INavigationService navigation,
+        IServerSettings server,
+        IGoogleSignIn? google = null)
     {
         _api = api;
         _session = session;
         _navigation = navigation;
         _server = server;
+        _google = google;
 
         ServerAddressText = server.BaseAddress?.ToString() ?? string.Empty;
         // Without a configured server nothing works, so open the field straight away.
@@ -32,7 +39,7 @@ public partial class LoginViewModel : ViewModelBase
     public partial bool ShowServerSettings { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(SubmitText), nameof(ToggleModeText), nameof(CanForgotPassword))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(SubmitText), nameof(ToggleModeText), nameof(CanForgotPassword), nameof(ShowGoogleRegisterHint))]
     public partial bool IsRegisterMode { get; set; }
 
     /// <summary>True while the "forgot password" screen is showing instead of the login/registration form.</summary>
@@ -54,6 +61,13 @@ public partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasInfo))]
     public partial string? InfoMessage { get; set; }
+
+
+    /// <summary>The "Continue with Google" button is shown only where the phone and this build support it.</summary>
+    public bool GoogleAvailable => _google?.IsAvailable == true;
+
+    /// <summary>A new person signing up with Google fills the household details first.</summary>
+    public bool ShowGoogleRegisterHint => IsRegisterMode && GoogleAvailable;
 
     /// <summary>When registering: true = join an existing household, false = create a new one.</summary>
     [ObservableProperty]
@@ -120,7 +134,7 @@ public partial class LoginViewModel : ViewModelBase
     [RelayCommand]
     private async Task SendResetCodeAsync()
     {
-        if (!TryApplyServerAddress())
+        if (!ApplyServerAddress())
         {
             return;
         }
@@ -144,7 +158,7 @@ public partial class LoginViewModel : ViewModelBase
     [RelayCommand]
     private async Task ConfirmResetAsync()
     {
-        if (!TryApplyServerAddress())
+        if (!ApplyServerAddress())
         {
             return;
         }
@@ -175,8 +189,8 @@ public partial class LoginViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Validates and saves the server address field. Shows the server settings and an error when it's not valid.</summary>
-    private bool TryApplyServerAddress()
+    /// <summary>Saves the server address from the field. False (with an error shown) when it is not valid.</summary>
+    private bool ApplyServerAddress()
     {
         if (!ServerAddress.TryParse(ServerAddressText, out var serverAddress))
         {
@@ -194,10 +208,59 @@ public partial class LoginViewModel : ViewModelBase
         return true;
     }
 
+    /// <summary>
+    /// Sign in with Google. Someone who already has an account just signs in; a new person fills in the
+    /// household name or invite code in the registration form first, like a normal registration.
+    /// </summary>
+    [RelayCommand]
+    private async Task GoogleAsync()
+    {
+        if (_google is null || !_google.IsAvailable || IsBusy)
+        {
+            return;
+        }
+
+        if (!ApplyServerAddress())
+        {
+            return;
+        }
+
+        string? idToken;
+        try
+        {
+            idToken = await _google.GetIdTokenAsync();
+        }
+        catch (GoogleSignInException e)
+        {
+            ErrorMessage = e.Message;
+            return;
+        }
+
+        if (idToken is null)
+        {
+            return; // the person closed the account picker
+        }
+
+        var householdName = IsRegisterMode && !JoinExistingHousehold && !string.IsNullOrWhiteSpace(HouseholdName) ? HouseholdName.Trim() : null;
+        var inviteCode = IsRegisterMode && JoinExistingHousehold && !string.IsNullOrWhiteSpace(InviteCode) ? InviteCode.Trim() : null;
+
+        AuthResponse? auth = null;
+        var succeeded = await RunAsync(async () =>
+        {
+            auth = await _api.GoogleLoginAsync(new GoogleLoginRequest(idToken, householdName, inviteCode));
+        });
+
+        if (succeeded && auth is not null)
+        {
+            await _session.SaveAsync(auth);
+            await _navigation.ShowMainAsync();
+        }
+    }
+
     [RelayCommand]
     private async Task SubmitAsync()
     {
-        if (!TryApplyServerAddress())
+        if (!ApplyServerAddress())
         {
             return;
         }
