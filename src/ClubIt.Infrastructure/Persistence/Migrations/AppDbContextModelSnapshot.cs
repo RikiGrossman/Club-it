@@ -848,6 +848,24 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                     b.ToTable("ShareMembers");
                 });
 
+            modelBuilder.Entity("ClubIt.Domain.Entities.UserWallet", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserWallets");
+                });
+
             modelBuilder.Entity("ClubIt.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")

@@ -10,6 +10,7 @@ using ClubIt.Contracts.Categories;
 using ClubIt.Contracts.Clubs;
 using ClubIt.Contracts.Households;
 using ClubIt.Contracts.Merchants;
+using ClubIt.Contracts.Wallet;
 
 namespace ClubIt.Mobile.Core.Services;
 
@@ -44,6 +45,49 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
 
     public Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/google", request, cancellationToken);
+
+    public Task<WalletDto> GetWalletAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<WalletDto>(HttpMethod.Get, "api/wallet", null, cancellationToken);
+
+    public Task ReplaceWalletAsync(JsonElement data, CancellationToken cancellationToken = default) =>
+        SendAsync<object?>(HttpMethod.Put, "api/wallet", new ReplaceWalletRequest(data), cancellationToken);
+
+    public async Task<(int Status, string Text)> ShareCallAsync(
+        string method, string path, string? shareToken, string? body, CancellationToken cancellationToken = default)
+    {
+        // Only the sharing endpoints, with no query string and no way out of that path.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(path ?? "", "^/api/share(/[a-z]+)?$")
+            || method is not ("GET" or "POST" or "PUT" or "DELETE"))
+        {
+            return (0, "");
+        }
+
+        var baseAddress = server?.BaseAddress ?? http.BaseAddress;
+        if (baseAddress is null)
+        {
+            return (0, "");
+        }
+
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(baseAddress, path!.TrimStart('/')));
+        if (!string.IsNullOrEmpty(shareToken))
+        {
+            request.Headers.Add("X-Share-Token", shareToken);
+        }
+        if (!string.IsNullOrEmpty(body) && method is "POST" or "PUT")
+        {
+            request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+        }
+
+        try
+        {
+            using var response = await http.SendAsync(request, cancellationToken);
+            return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return (0, "");
+        }
+    }
 
     public Task<IReadOnlyList<ClubDto>> GetClubsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<ClubDto>>(HttpMethod.Get, "api/clubs", null, cancellationToken);

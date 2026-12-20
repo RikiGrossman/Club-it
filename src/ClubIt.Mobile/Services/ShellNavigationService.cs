@@ -12,5 +12,5 @@ public class ShellNavigationService : INavigationService
 
     public Task ShowLoginAsync() => MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Login));
 
-    public Task ShowMainAsync() => MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Search));
+    public Task ShowMainAsync() => MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Home));
 }

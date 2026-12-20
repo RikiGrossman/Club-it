@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddScoped<MerchantService>();
         services.AddScoped<BenefitService>();
         services.AddScoped<CouponShareService>();
+        services.AddScoped<WalletService>();
         return services;
     }
 }

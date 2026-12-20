@@ -21,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<HouseholdClub> HouseholdClubs => Set<HouseholdClub>();
     public DbSet<ShareGroup> ShareGroups => Set<ShareGroup>();
     public DbSet<ShareMember> ShareMembers => Set<ShareMember>();
+    public DbSet<UserWallet> UserWallets => Set<UserWallet>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

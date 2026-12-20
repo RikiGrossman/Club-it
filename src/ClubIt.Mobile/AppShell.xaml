@@ -16,6 +16,9 @@
 
     <!-- Main navigation: bottom tabs. -->
     <TabBar Route="main">
+        <Tab Title="Club it" Route="home" Icon="tab_ticket.png">
+            <ShellContent ContentTemplate="{DataTemplate pages:HomePage}" />
+        </Tab>
         <Tab Title="חיפוש" Route="search" Icon="tab_search.png">
             <ShellContent ContentTemplate="{DataTemplate pages:SearchPage}" />
         </Tab>
