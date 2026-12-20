@@ -241,7 +241,7 @@ h2{font-size:22px;margin:18px 0 6px}
     },
     openAdmin:()=>{call("open-admin")},
     openSettings:()=>{call("open-settings")},
-    whoami:()=>call("whoami")
+    whoami:async()=>(await waitBridge())?call("whoami"):{ok:false,error:"אין חיבור לאפליקציה"}
   };
   Object.defineProperty(window.ClubItNative,"bridge",{get:()=>bridge});
 
@@ -882,19 +882,34 @@ if(NATIVE&&NATIVE.readCalStore){
     NATIVE.readCalStore();
   }
 }
-if(NATIVE&&NATIVE.whoami){
-  NATIVE.whoami().then(r=>{
-    if(!r||!r.ok)return;
-    $("#acct-name").textContent=r.name||"";
-    $("#acct-mail").textContent=r.email||"";
-    const how=r.method==="google"?"נכנסת דרך Google":r.method==="password"?"נכנסת עם אימייל וסיסמה":"";
-    $("#acct-how").textContent=[how,r.household?"משק בית: "+r.household:""].filter(Boolean).join(" · ");
-    $("#acct").hidden=false;
-    $("#acct-open").onclick=()=>NATIVE.openSettings();
-  });
-}
 {const b=$("#adm");if(b&&NATIVE.bridge){b.hidden=false;b.onclick=()=>NATIVE.openAdmin()}}
 }
+})();
+</script>
+<script>
+/* The account card: always shown inside the app, with the reason when it cannot read the account. */
+(async()=>{
+  const N=window.ClubItNative;
+  if(!N||!N.whoami)return;
+  const $=id=>document.getElementById(id);
+  try{
+    $("acct").hidden=false;
+    $("acct-open").onclick=()=>N.openSettings();
+    $("acct-name").textContent="בודק מי מחובר...";
+    const r=await Promise.race([N.whoami(),new Promise(res=>setTimeout(()=>res(null),8000))]);
+    if(!r||!r.ok){
+      $("acct-name").textContent="לא הצלחתי לקרוא את פרטי החשבון";
+      $("acct-how").textContent=!r?"האפליקציה לא ענתה":(r.error||"אין משתמש מחובר");
+      return;
+    }
+    $("acct-name").textContent=r.name||"";
+    $("acct-mail").textContent=r.email||"";
+    const how=r.method==="google"?"נכנסת דרך Google":r.method==="password"?"נכנסת עם אימייל וסיסמה":"";
+    $("acct-how").textContent=[how,r.household?"משק בית: "+r.household:""].filter(Boolean).join(" · ");
+  }catch(e){
+    $("acct-name").textContent="לא הצלחתי לקרוא את פרטי החשבון";
+    $("acct-how").textContent=String(e&&e.message||e);
+  }
 })();
 </script>
 </body>
