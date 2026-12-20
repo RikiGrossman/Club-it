@@ -190,8 +190,20 @@ public class AuthService(
 
     public async Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default)
     {
-        var identity = await google.ValidateAsync(request.IdToken, cancellationToken)
-            ?? throw new UnauthorizedException("הכניסה עם Google לא הצליחה. נסו שוב, או היכנסו עם אימייל וסיסמה.");
+        GoogleIdentity? identity;
+        try
+        {
+            identity = await google.ValidateAsync(request.IdToken, cancellationToken);
+        }
+        catch (GoogleTokenRejectedException e)
+        {
+            throw new UnauthorizedException(e.Message);
+        }
+
+        if (identity is null)
+        {
+            throw new UnauthorizedException("הכניסה עם Google לא הצליחה. נסו שוב, או היכנסו עם אימייל וסיסמה.");
+        }
 
         // The same Google account first, then an account with the same (Google-verified) email.
         var user = await userManager.FindByLoginAsync(GoogleProvider, identity.Subject)
