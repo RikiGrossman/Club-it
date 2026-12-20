@@ -28,3 +28,12 @@ internal class ShareMemberConfiguration : IEntityTypeConfiguration<ShareMember>
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal class UserWalletConfiguration : IEntityTypeConfiguration<UserWallet>
+{
+    public void Configure(EntityTypeBuilder<UserWallet> builder)
+    {
+        builder.HasKey(w => w.UserId);
+        builder.Property(w => w.DataJson).IsRequired();
+    }
+}
