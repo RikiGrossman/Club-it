@@ -168,6 +168,33 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         Assert.Equal("כרטיס ב-₪27", (await api.GetBenefitAsync(saved.Id)).Title);
     }
 
+    private sealed class StuckGoogle : IGoogleSignIn
+    {
+        public bool IsAvailable => true;
+
+        public async Task<string?> GetIdTokenAsync(CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken); // the picker never reports back
+            return null;
+        }
+    }
+
+    [Fact]
+    public async Task Google_sign_in_gives_up_when_the_account_picker_never_answers()
+    {
+        var vm = new LoginViewModel(CreateApi(), Session, Navigation, Server, new StuckGoogle())
+        {
+            GoogleTimeout = TimeSpan.FromMilliseconds(200)
+        };
+
+        await vm.GoogleCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsBusy);
+        Assert.Contains("בורר החשבונות", vm.ErrorMessage);
+        Assert.Null(vm.InfoMessage);
+        Assert.False(Session.IsSignedIn);
+    }
+
     [Fact]
     public async Task Club_settings_view_model_saves_selection_for_the_household()
     {
