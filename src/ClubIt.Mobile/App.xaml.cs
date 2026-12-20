@@ -34,6 +34,8 @@ public partial class App : Application
 				await _navigation.ShowMainAsync();
 			}
 		};
+		// Offer a newer APK when the app opens and whenever it comes back to the foreground.
+		window.Activated += async (_, _) => await Services.AppUpdater.CheckAsync();
 		return window;
 	}
 }

@@ -3,6 +3,8 @@
 	<application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
+	<!-- In-app update: hands the downloaded APK to the phone's installer (Services/AppUpdater.cs). -->
+	<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 	<!-- Android 11+: lets the app open redeem links in the browser or in the club's app. -->
 	<queries>
 		<intent>
