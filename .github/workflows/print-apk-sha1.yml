@@ -1,0 +1,18 @@
+name: Print APK signing SHA-1 (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sha1:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download latest APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download android-latest --pattern 'ClubIt.apk' --repo RikiGrossman/Club-it
+      - name: Print signing certificate SHA-1
+        run: keytool -printcert -jarfile ClubIt.apk
