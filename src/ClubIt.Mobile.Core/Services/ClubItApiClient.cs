@@ -101,6 +101,9 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
     public Task<IReadOnlyList<ClubDto>> GetHouseholdClubsAsync(CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<ClubDto>>(HttpMethod.Get, "api/household/clubs", null, cancellationToken);
 
+    public Task<AuthResponse> JoinHouseholdAsync(JoinHouseholdRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<AuthResponse>(HttpMethod.Post, "api/household/join", request, cancellationToken);
+
     public Task<IReadOnlyList<ClubDto>> UpdateHouseholdClubsAsync(IReadOnlyList<int> clubIds, CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<ClubDto>>(HttpMethod.Put, "api/household/clubs", new UpdateHouseholdClubsRequest(clubIds), cancellationToken);
 

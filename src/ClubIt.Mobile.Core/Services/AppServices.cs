@@ -16,6 +16,12 @@ public interface IDialogService
     Task<bool> ConfirmAsync(string title, string message, string accept = "כן", string cancel = "ביטול");
 }
 
+/// <summary>The phone's clipboard, implemented by the MAUI app.</summary>
+public interface IClipboardService
+{
+    Task SetTextAsync(string text);
+}
+
 /// <summary>Opens a redeem link in the club's app (deep link) or the browser.</summary>
 public interface IUrlLauncher
 {

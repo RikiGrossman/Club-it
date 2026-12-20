@@ -32,6 +32,8 @@ public interface IClubItApi
 
     Task<HouseholdDto> GetHouseholdAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ClubDto>> GetHouseholdClubsAsync(CancellationToken cancellationToken = default);
+    /// <summary>Moves the signed-in person to another household by its invite code. Returns the new session.</summary>
+    Task<AuthResponse> JoinHouseholdAsync(JoinHouseholdRequest request, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ClubDto>> UpdateHouseholdClubsAsync(IReadOnlyList<int> clubIds, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<BenefitDto>> SearchBenefitsAsync(string query, int? branchId, CancellationToken cancellationToken = default);

@@ -250,6 +250,39 @@ public class AuthService(
         return CreateResponse(newUser, household);
     }
 
+    public async Task<AuthResponse> JoinHouseholdAsync(Guid userId, JoinHouseholdRequest request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.InviteCode))
+        {
+            throw new ValidationException(nameof(request.InviteCode), "יש להזין קוד הצטרפות.");
+        }
+
+        var user = await userManager.FindByIdAsync(userId.ToString())
+            ?? throw new UnauthorizedException("יש להתחבר מחדש.");
+
+        var code = request.InviteCode.Trim().ToUpperInvariant();
+        var household = await db.Households.FirstOrDefaultAsync(h => h.InviteCode == code, cancellationToken)
+            ?? throw new ValidationException(nameof(request.InviteCode), "קוד ההצטרפות אינו תקין.");
+
+        if (household.Id == user.HouseholdId)
+        {
+            throw new ValidationException(nameof(request.InviteCode), "אתם כבר במשק הבית הזה.");
+        }
+
+        // The old household is left as it is (its clubs and benefits stay with it), so nothing is deleted.
+        user.HouseholdId = household.Id;
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            throw new ValidationException(new Dictionary<string, string[]>
+            {
+                ["Identity"] = result.Errors.Select(e => e.Description).ToArray()
+            });
+        }
+
+        return CreateResponse(user, household);
+    }
+
     /// <summary>The household for a new user: an existing one by invite code, or a new one (saved together with the user).</summary>
     private async Task<Household> ResolveHouseholdAsync(string? householdName, string? inviteCode, CancellationToken cancellationToken)
     {
