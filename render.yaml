@@ -22,7 +22,10 @@ services:
       # Web client ID of the Google Cloud project, for Sign in with Google (set it in the Render dashboard).
       - key: Google__ClientId
         sync: false
-      # Password reset emails (SMTP). Fill in the values in Render; without Email__SmtpHost no email is sent.
+      # Password reset emails. Render's free plan blocks SMTP, so use Brevo's HTTPS API: set Email__BrevoApiKey and Email__From
+      # (a sender verified in Brevo). Without Email__BrevoApiKey / Email__SmtpHost no email is sent.
+      - key: Email__BrevoApiKey
+        sync: false
       - key: Email__SmtpHost
         sync: false
       - key: Email__UserName

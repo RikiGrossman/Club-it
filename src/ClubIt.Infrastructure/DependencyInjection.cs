@@ -52,9 +52,14 @@ public static class DependencyInjection
             .AddErrorDescriber<HebrewIdentityErrorDescriber>()
             .AddDefaultTokenProviders();
 
-        // Password reset codes go out by SMTP when Email:SmtpHost is set; otherwise nothing is sent (and a warning is logged).
+        // Password reset codes go out through Brevo's API when Email:BrevoApiKey is set, else by SMTP when Email:SmtpHost is set;
+        // otherwise nothing is sent (and a warning is logged).
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
-        if (string.IsNullOrWhiteSpace(configuration[$"{EmailOptions.SectionName}:SmtpHost"]))
+        if (!string.IsNullOrWhiteSpace(configuration[$"{EmailOptions.SectionName}:BrevoApiKey"]))
+        {
+            services.AddSingleton<IEmailSender, BrevoEmailSender>();
+        }
+        else if (string.IsNullOrWhiteSpace(configuration[$"{EmailOptions.SectionName}:SmtpHost"]))
         {
             services.AddSingleton<IEmailSender, LoggingEmailSender>();
         }
