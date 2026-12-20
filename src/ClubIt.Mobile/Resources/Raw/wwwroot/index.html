@@ -195,6 +195,13 @@ h2{font-size:22px;margin:18px 0 6px}
 
   <section class="view" id="v-clubs" hidden>
     <h2>המועדונים שלי</h2>
+    <div class="form" id="acct" hidden style="padding-top:12px">
+      <div class="small">מחובר/ת בתור</div>
+      <div id="acct-name" style="font-weight:700"></div>
+      <div id="acct-mail" dir="ltr" style="text-align:right"></div>
+      <div class="small" id="acct-how"></div>
+      <button class="btn lite" type="button" id="acct-open">הגדרות, משק בית והתנתקות</button>
+    </div>
     <p class="small">מה שמכובה כאן לא יופיע בחיפוש ובבילויים.</p>
     <div id="clublist"></div>
     <button class="btn lite" type="button" id="adm" hidden>ניהול הטבות ומועדונים בחשבון</button>
@@ -232,7 +239,9 @@ h2{font-size:22px;margin:18px 0 6px}
     shareRequest:(id,method,path,token,body)=>{
       call("share",{method,path,token,body}).then(r=>{if(window.onShareDone)window.onShareDone(id,r.status|0,r.text||"")});
     },
-    openAdmin:()=>{call("open-admin")}
+    openAdmin:()=>{call("open-admin")},
+    openSettings:()=>{call("open-settings")},
+    whoami:()=>call("whoami")
   };
   Object.defineProperty(window.ClubItNative,"bridge",{get:()=>bridge});
 
@@ -872,6 +881,17 @@ if(NATIVE&&NATIVE.readCalStore){
     try{localStorage.setItem(STORE_TRY,String(Date.now()))}catch(e){}
     NATIVE.readCalStore();
   }
+}
+if(NATIVE&&NATIVE.whoami){
+  NATIVE.whoami().then(r=>{
+    if(!r||!r.ok)return;
+    $("#acct-name").textContent=r.name||"";
+    $("#acct-mail").textContent=r.email||"";
+    const how=r.method==="google"?"נכנסת דרך Google":r.method==="password"?"נכנסת עם אימייל וסיסמה":"";
+    $("#acct-how").textContent=[how,r.household?"משק בית: "+r.household:""].filter(Boolean).join(" · ");
+    $("#acct").hidden=false;
+    $("#acct-open").onclick=()=>NATIVE.openSettings();
+  });
 }
 {const b=$("#adm");if(b&&NATIVE.bridge){b.hidden=false;b.onclick=()=>NATIVE.openAdmin()}}
 }

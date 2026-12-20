@@ -12,7 +12,9 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
         public List<(string Subject, string Text)> Shared { get; } = [];
         public int AdminOpened { get; private set; }
         public Task ShareTextAsync(string subject, string text) { Shared.Add((subject, text)); return Task.CompletedTask; }
+        public int SettingsOpened { get; private set; }
         public Task OpenAdminAsync() { AdminOpened++; return Task.CompletedTask; }
+        public Task OpenSettingsAsync() { SettingsOpened++; return Task.CompletedTask; }
     }
 
     private async Task<(HomeBridge Bridge, FakeHost Host)> BridgeAsync()
@@ -30,6 +32,22 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
         var json = JsonNode.Parse(answer)!;
         Assert.Equal(id, json["id"]!.GetValue<int>());
         return json;
+    }
+
+    [Fact]
+    public async Task Whoami_names_the_signed_in_account_and_how_they_signed_in()
+    {
+        var (bridge, host) = await BridgeAsync();
+        await Session.SaveAsync(new ClubIt.Contracts.Auth.AuthResponse(Session.Token!, DateTime.UtcNow.AddDays(1), Session.User!), LoginMethods.Google);
+
+        var answer = await AskAsync(bridge, 1, "whoami");
+
+        Assert.True(answer["ok"]!.GetValue<bool>());
+        Assert.Equal(Session.User!.Email, answer["email"]!.GetValue<string>());
+        Assert.Equal("google", answer["method"]!.GetValue<string>());
+
+        await AskAsync(bridge, 2, "open-settings");
+        Assert.Equal(1, host.SettingsOpened);
     }
 
     [Fact]

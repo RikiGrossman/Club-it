@@ -11,6 +11,9 @@ public interface IHomeHost
 
     /// <summary>Goes to the screens that manage the account's benefits and clubs.</summary>
     Task OpenAdminAsync();
+
+    /// <summary>Goes to the settings screen (account, household, sign out).</summary>
+    Task OpenSettingsAsync();
 }
 
 /// <summary>
@@ -75,6 +78,20 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host)
 
                 case "send-text":
                     await host.ShareTextAsync(args["subject"]?.GetValue<string>() ?? "", args["text"]?.GetValue<string>() ?? "");
+                    answer["ok"] = true;
+                    break;
+
+                case "whoami":
+                    // Who is signed in on this phone and how, so the page can show it.
+                    answer["ok"] = session.User is not null;
+                    answer["name"] = session.User?.DisplayName ?? "";
+                    answer["email"] = session.User?.Email ?? "";
+                    answer["household"] = session.User?.HouseholdName ?? "";
+                    answer["method"] = session.LoginMethod ?? "";
+                    break;
+
+                case "open-settings":
+                    await host.OpenSettingsAsync();
                     answer["ok"] = true;
                     break;
 
