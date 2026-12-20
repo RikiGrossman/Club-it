@@ -9,6 +9,9 @@ public partial class HomePage : ContentPage, IHomeHost
 	private readonly HomeBridge _bridge;
 	private readonly ISessionStore _session;
 
+	/// <summary>Which of the Club it screens this tab shows: search, fun, mine or clubs.</summary>
+	protected virtual string View => "search";
+
 	public HomePage(IClubItApi api, ISessionStore session)
 	{
 		InitializeComponent();
@@ -39,7 +42,8 @@ public partial class HomePage : ContentPage, IHomeHost
 			{
 				await Task.Delay(1000);
 				var answer = await MainThread.InvokeOnMainThreadAsync(() =>
-					Web.EvaluateJavaScriptAsync($"window.__account ? window.__account({json}) : 'wait'"));
+					Web.EvaluateJavaScriptAsync(
+						$"(function(){{document.documentElement.classList.add('native');if(location.hash!=='#{View}')location.hash='#{View}';return window.__account?window.__account({json}):'wait'}})()"));
 				if (answer is not null && answer.Contains("done"))
 				{
 					return;
@@ -73,5 +77,20 @@ public partial class HomePage : ContentPage, IHomeHost
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
 
 	public Task OpenAdminAsync() =>
-		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Search));
+		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
+}
+
+public class HomeFunPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+{
+	protected override string View => "fun";
+}
+
+public class HomeMinePage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+{
+	protected override string View => "mine";
+}
+
+public class HomeClubsPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+{
+	protected override string View => "clubs";
 }

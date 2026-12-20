@@ -111,6 +111,9 @@ public partial class ClubSettingsViewModel(
     }
 
     [RelayCommand]
+    private Task AddBenefitAsync() => navigation.GoToAsync(Routes.BenefitEdit);
+
+    [RelayCommand]
     private Task ManageMerchantsAsync() => navigation.GoToAsync(Routes.Merchants);
 
     [RelayCommand]

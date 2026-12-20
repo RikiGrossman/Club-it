@@ -6,7 +6,7 @@
     <!-- Every page is Hebrew and right-to-left. -->
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
         <Setter Property="FlowDirection" Value="RightToLeft" />
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F4FC, Dark={StaticResource OffBlack}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F3EE, Dark={StaticResource OffBlack}}" />
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
