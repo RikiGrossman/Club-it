@@ -61,6 +61,10 @@
 		<PackageReference Include="Xamarin.AndroidX.Credentials" Version="1.6.0.1" />
 		<PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.6.0.3" />
 		<PackageReference Include="Xamarin.Google.Android.Libraries.Identity.GoogleId" Version="1.1.0.16" />
+		<!-- The Credentials libraries pull in Fragment.Ktx 1.8.8.1, whose FragmentKt class is also inside the
+		     Xamarin.AndroidX.Fragment 1.9.1 that MAUI resolves: "FragmentKt is defined multiple times" at dexing.
+		     Fragment.Ktx 1.9.x is an empty shim, so pinning it to the same version as Fragment removes the duplicate. -->
+		<PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
 	</ItemGroup>
 
 	<ItemGroup>
