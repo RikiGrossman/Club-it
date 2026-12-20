@@ -208,6 +208,12 @@ public partial class LoginViewModel : ViewModelBase
         return true;
     }
 
+    /// <summary>How long the Google account picker may stay open without answering.</summary>
+    public TimeSpan GoogleTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long saving the signed-in session on the phone may take.</summary>
+    public TimeSpan SaveSessionTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
     /// <summary>
     /// Sign in with Google. Someone who already has an account just signs in; a new person fills in the
     /// household name or invite code in the registration form first, like a normal registration.
@@ -225,15 +231,31 @@ public partial class LoginViewModel : ViewModelBase
             return;
         }
 
+        // The phone's account picker can fail to report back at all, which used to leave the screen waiting
+        // for ever with nothing on it. Show that we are waiting, and give up after a while.
         string? idToken;
+        IsBusy = true;
+        ErrorMessage = null;
+        InfoMessage = "פותח את בורר החשבונות של Google...";
         try
         {
-            idToken = await _google.GetIdTokenAsync();
+            using var timeout = new CancellationTokenSource(GoogleTimeout);
+            idToken = await _google.GetIdTokenAsync(timeout.Token);
         }
         catch (GoogleSignInException e)
         {
             ErrorMessage = e.Message;
             return;
+        }
+        catch (OperationCanceledException)
+        {
+            ErrorMessage = "בורר החשבונות של Google לא ענה. נסו שוב, ואם זה חוזר, סגרו את האפליקציה ופתחו אותה מחדש, או היכנסו עם אימייל וסיסמה.";
+            return;
+        }
+        finally
+        {
+            IsBusy = false;
+            InfoMessage = null;
         }
 
         if (idToken is null)
@@ -245,14 +267,25 @@ public partial class LoginViewModel : ViewModelBase
         var inviteCode = IsRegisterMode && JoinExistingHousehold && !string.IsNullOrWhiteSpace(InviteCode) ? InviteCode.Trim() : null;
 
         AuthResponse? auth = null;
+        InfoMessage = "מתחבר לשרת... אם השרת היה כבוי זה יכול לקחת כדקה.";
         var succeeded = await RunAsync(async () =>
         {
             auth = await _api.GoogleLoginAsync(new GoogleLoginRequest(idToken, householdName, inviteCode));
         });
+        InfoMessage = null;
 
         if (succeeded && auth is not null)
         {
-            await _session.SaveAsync(auth, LoginMethods.Google);
+            try
+            {
+                await _session.SaveAsync(auth, LoginMethods.Google).WaitAsync(SaveSessionTimeout);
+            }
+            catch (TimeoutException)
+            {
+                ErrorMessage = "ההתחברות הצליחה, אבל לא הצלחתי לשמור אותה בטלפון. נסו שוב.";
+                return;
+            }
+
             await _navigation.ShowMainAsync();
         }
     }
