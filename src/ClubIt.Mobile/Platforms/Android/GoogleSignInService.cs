@@ -69,16 +69,47 @@ public class GoogleSignInService : IGoogleSignIn
             if (kind.EndsWith("GetCredentialCancellationException", StringComparison.Ordinal))
             {
                 done.TrySetResult(null); // the person closed the picker
+                return;
             }
-            else if (kind.EndsWith("NoCredentialException", StringComparison.Ordinal))
+
+            done.TrySetException(new GoogleSignInException(MessageFor(kind, error)));
+        }
+
+        private static string MessageFor(string kind, Java.Lang.Object? error)
+        {
+            if (kind.EndsWith("NoCredentialException", StringComparison.Ordinal))
             {
-                done.TrySetException(new GoogleSignInException(
-                    "לא נמצא חשבון Google בטלפון. אפשר להוסיף חשבון בהגדרות הטלפון, או להתחבר עם אימייל וסיסמה."));
+                return "לא נמצא חשבון Google שאפשר להיכנס איתו. בדקו שיש חשבון Google מחובר בטלפון (הגדרות ← חשבונות). "
+                    + "אם יש, ייתכן שהחשבון עדיין לא אושר לכניסה לאפליקציה, ואז צריך לפנות לבעלת האפליקציה."
+                    + Detail(error);
             }
-            else
+            if (kind.EndsWith("GetCredentialProviderConfigurationException", StringComparison.Ordinal))
             {
-                done.TrySetException(new GoogleSignInException("הכניסה עם Google לא הצליחה. נסו שוב."));
+                return "שירותי Google בטלפון חסרים או לא מעודכנים. עדכנו את Google Play services ונסו שוב." + Detail(error);
             }
+            if (kind.EndsWith("GetCredentialUnsupportedException", StringComparison.Ordinal))
+            {
+                return "הטלפון הזה לא תומך בכניסה עם Google. היכנסו עם אימייל וסיסמה." + Detail(error);
+            }
+            if (kind.EndsWith("GetCredentialInterruptedException", StringComparison.Ordinal))
+            {
+                return "הכניסה עם Google נקטעה באמצע. נסו שוב.";
+            }
+
+            return "הכניסה עם Google לא הצליחה. נסו שוב, או היכנסו עם אימייל וסיסמה." + Detail(error);
+        }
+
+        /// <summary>A short technical line (the Java exception) so a failure can be diagnosed from a screenshot.</summary>
+        private static string Detail(Java.Lang.Object? error)
+        {
+            var text = error?.ToString();
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return string.Empty;
+            }
+
+            text = text.Replace("androidx.credentials.exceptions.", string.Empty, StringComparison.Ordinal).Trim();
+            return $"\n(פרטים טכניים: {(text.Length > 160 ? text[..160] : text)})";
         }
     }
 }
