@@ -22,6 +22,15 @@ services:
       # Web client ID of the Google Cloud project, for Sign in with Google (set it in the Render dashboard).
       - key: Google__ClientId
         sync: false
+      # Password reset emails (SMTP). Fill in the values in Render; without Email__SmtpHost no email is sent.
+      - key: Email__SmtpHost
+        sync: false
+      - key: Email__UserName
+        sync: false
+      - key: Email__Password
+        sync: false
+      - key: Email__From
+        sync: false
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
       - key: PORT

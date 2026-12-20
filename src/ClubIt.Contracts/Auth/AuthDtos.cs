@@ -13,6 +13,12 @@ public record RegisterRequest(
 
 public record LoginRequest(string Email, string Password);
 
+/// <summary>Asks for a password reset code to be emailed. The answer never reveals whether the address is registered.</summary>
+public record ForgotPasswordRequest(string Email);
+
+/// <summary>Sets a new password using the code that was emailed by the forgot-password request.</summary>
+public record ResetPasswordRequest(string Email, string Code, string NewPassword);
+
 /// <summary>
 /// Sign in with Google: <see cref="IdToken"/> is the Google ID token the phone got from its account picker.
 /// A person who already has an account is signed in (and the Google account is linked to it, matched by

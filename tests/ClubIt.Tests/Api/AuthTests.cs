@@ -160,4 +160,60 @@ public class AuthTests(ClubItApiFactory factory) : ApiTestBase(factory)
         var response = await AnonymousClient().GetAsync(url);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Forgot_password_emails_a_code_that_sets_a_new_password()
+    {
+        var (_, auth) = await RegisterAsync();
+        var email = auth.User.Email;
+        var client = AnonymousClient();
+
+        var forgot = await client.PostAsJsonAsync("/api/auth/forgot-password", new ForgotPasswordRequest(email), Json);
+        await EnsureStatusAsync(forgot, HttpStatusCode.NoContent);
+        var code = Factory.Emails.LastCodeFor(email);
+
+        var reset = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequest(email, code, "NewPassword9"), Json);
+        await EnsureStatusAsync(reset, HttpStatusCode.NoContent);
+
+        var oldLogin = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, "Password1"), Json);
+        Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
+        var newLogin = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, "NewPassword9"), Json);
+        await EnsureStatusAsync(newLogin, HttpStatusCode.OK);
+
+        // The code works once: after the password changed it is no longer valid.
+        var again = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequest(email, code, "AnotherPass7"), Json);
+        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Forgot_password_does_not_reveal_unknown_addresses()
+    {
+        var before = Factory.Emails.Sent.Count;
+        var response = await AnonymousClient().PostAsJsonAsync("/api/auth/forgot-password",
+            new ForgotPasswordRequest("nobody-here@example.com"), Json);
+
+        await EnsureStatusAsync(response, HttpStatusCode.NoContent);
+        Assert.Equal(before, Factory.Emails.Sent.Count);
+    }
+
+    [Fact]
+    public async Task Reset_password_rejects_a_wrong_code_and_a_weak_password()
+    {
+        var (_, auth) = await RegisterAsync();
+        var email = auth.User.Email;
+        var client = AnonymousClient();
+        await client.PostAsJsonAsync("/api/auth/forgot-password", new ForgotPasswordRequest(email), Json);
+        var code = Factory.Emails.LastCodeFor(email);
+        var wrong = code == "000000" ? "111111" : "000000";
+
+        var wrongCode = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequest(email, wrong, "NewPassword9"), Json);
+        Assert.Equal(HttpStatusCode.BadRequest, wrongCode.StatusCode);
+
+        var weak = await client.PostAsJsonAsync("/api/auth/reset-password", new ResetPasswordRequest(email, code, "short"), Json);
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+
+        // The failed attempts changed nothing: the old password still works.
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, "Password1"), Json);
+        await EnsureStatusAsync(login, HttpStatusCode.OK);
+    }
 }

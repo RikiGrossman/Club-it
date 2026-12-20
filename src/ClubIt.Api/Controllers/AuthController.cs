@@ -26,4 +26,20 @@ public class AuthController(IAuthService auth) : ApiControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken) =>
         await auth.LoginAsync(request, cancellationToken);
+
+    /// <summary>Emails a password reset code. Always answers 204, whether or not the address is registered.</summary>
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await auth.ForgotPasswordAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Sets a new password with the emailed code.</summary>
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await auth.ResetPasswordAsync(request, cancellationToken);
+        return NoContent();
+    }
 }

@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ClubIt.Mobile.Core.ViewModels;
 
-/// <summary>Login and registration (create a household or join one with an invite code).</summary>
+/// <summary>Login, registration (create a household or join one with an invite code) and password reset by emailed code.</summary>
 public partial class LoginViewModel : ViewModelBase
 {
     private readonly IClubItApi _api;
@@ -39,8 +39,29 @@ public partial class LoginViewModel : ViewModelBase
     public partial bool ShowServerSettings { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title), nameof(SubmitText), nameof(ToggleModeText), nameof(ShowGoogleRegisterHint))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(SubmitText), nameof(ToggleModeText), nameof(CanForgotPassword), nameof(ShowGoogleRegisterHint))]
     public partial bool IsRegisterMode { get; set; }
+
+    /// <summary>True while the "forgot password" screen is showing instead of the login/registration form.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(IsNotResetMode), nameof(CanForgotPassword))]
+    public partial bool IsResetMode { get; set; }
+
+    /// <summary>True once a code was requested, which reveals the code and new-password fields.</summary>
+    [ObservableProperty]
+    public partial bool ResetCodeSent { get; set; }
+
+    [ObservableProperty]
+    public partial string ResetCode { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string NewPassword { get; set; } = string.Empty;
+
+    /// <summary>A positive message (as opposed to <see cref="ViewModelBase.ErrorMessage"/>), e.g. "the code was sent".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInfo))]
+    public partial string? InfoMessage { get; set; }
+
 
     /// <summary>The "Continue with Google" button is shown only where the phone and this build support it.</summary>
     public bool GoogleAvailable => _google?.IsAvailable == true;
@@ -67,7 +88,14 @@ public partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     public partial string InviteCode { get; set; } = string.Empty;
 
-    public string Title => IsRegisterMode ? "הרשמה" : "התחברות";
+    public bool HasInfo => !string.IsNullOrEmpty(InfoMessage);
+
+    public bool IsNotResetMode => !IsResetMode;
+
+    /// <summary>The "forgot password" link shows on the login form only.</summary>
+    public bool CanForgotPassword => !IsRegisterMode && !IsResetMode;
+
+    public string Title => IsResetMode ? "איפוס סיסמה" : IsRegisterMode ? "הרשמה" : "התחברות";
 
     public string SubmitText => IsRegisterMode ? "הרשמה" : "כניסה";
 
@@ -81,6 +109,84 @@ public partial class LoginViewModel : ViewModelBase
     {
         IsRegisterMode = !IsRegisterMode;
         ErrorMessage = null;
+        InfoMessage = null;
+    }
+
+    [RelayCommand]
+    private void ShowForgotPassword()
+    {
+        IsResetMode = true;
+        ResetCodeSent = false;
+        ResetCode = string.Empty;
+        NewPassword = string.Empty;
+        ErrorMessage = null;
+        InfoMessage = null;
+    }
+
+    [RelayCommand]
+    private void BackToLogin()
+    {
+        IsResetMode = false;
+        ErrorMessage = null;
+    }
+
+    /// <summary>Asks the server to email a reset code to <see cref="Email"/>.</summary>
+    [RelayCommand]
+    private async Task SendResetCodeAsync()
+    {
+        if (!ApplyServerAddress())
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Email))
+        {
+            ErrorMessage = "יש להזין את האימייל שאיתו נרשמתם.";
+            return;
+        }
+
+        InfoMessage = null;
+        var sent = await RunAsync(() => _api.ForgotPasswordAsync(new ForgotPasswordRequest(Email.Trim())));
+        if (sent)
+        {
+            ResetCodeSent = true;
+            InfoMessage = "אם האימייל רשום, נשלח אליו קוד. אם הוא לא מגיע תוך כמה דקות, כדאי לבדוק בספאם.";
+        }
+    }
+
+    /// <summary>Sets the new password with the emailed code, then returns to the login form.</summary>
+    [RelayCommand]
+    private async Task ConfirmResetAsync()
+    {
+        if (!ApplyServerAddress())
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ResetCode))
+        {
+            ErrorMessage = "יש להזין את הקוד שנשלח במייל.";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(NewPassword))
+        {
+            ErrorMessage = "יש להזין סיסמה חדשה.";
+            return;
+        }
+
+        InfoMessage = null;
+        var done = await RunAsync(() => _api.ResetPasswordAsync(
+            new ResetPasswordRequest(Email.Trim(), ResetCode.Trim(), NewPassword)));
+        if (done)
+        {
+            IsResetMode = false;
+            ResetCodeSent = false;
+            ResetCode = string.Empty;
+            NewPassword = string.Empty;
+            Password = string.Empty;
+            InfoMessage = "הסיסמה עודכנה. אפשר להתחבר עם הסיסמה החדשה.";
+        }
     }
 
     /// <summary>Saves the server address from the field. False (with an error shown) when it is not valid.</summary>

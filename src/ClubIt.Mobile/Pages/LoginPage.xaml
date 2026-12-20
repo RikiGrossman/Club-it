@@ -19,6 +19,30 @@
             <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="name@example.com"
                    FlowDirection="LeftToRight" HorizontalTextAlignment="End" />
 
+            <!-- Password reset: request a code by email, then enter it with a new password -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsResetMode}">
+                <Label Text="נשלח קוד לאימייל שלמעלה, ואיתו מגדירים סיסמה חדשה." Style="{StaticResource Caption}" />
+                <Button Text="שלחו לי קוד במייל" Command="{Binding SendResetCodeCommand}" IsEnabled="{Binding IsNotBusy}" />
+
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding ResetCodeSent}">
+                    <Label Text="הקוד מהמייל" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding ResetCode}" Keyboard="Numeric" Placeholder="6 ספרות"
+                           FlowDirection="LeftToRight" HorizontalTextAlignment="End" />
+
+                    <Label Text="סיסמה חדשה" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding NewPassword}" IsPassword="True" Placeholder="לפחות 8 תווים, כולל ספרה"
+                           ReturnCommand="{Binding ConfirmResetCommand}" />
+
+                    <Button Text="שמירת סיסמה חדשה" Command="{Binding ConfirmResetCommand}" IsEnabled="{Binding IsNotBusy}" />
+                </VerticalStackLayout>
+
+                <Button Text="חזרה להתחברות" Command="{Binding BackToLoginCommand}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout>
+
+            <Label Text="{Binding InfoMessage}" IsVisible="{Binding HasInfo}" Style="{StaticResource Caption}" />
+
+            <!-- Login and registration -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsNotResetMode}">
             <Label Text="סיסמה" Style="{StaticResource FieldLabel}" />
             <Entry Text="{Binding Password}" IsPassword="True" Placeholder="לפחות 8 תווים, כולל ספרה"
                    ReturnCommand="{Binding SubmitCommand}" />
@@ -45,6 +69,7 @@
                     <Label Text="הקוד מופיע במסך ההגדרות של בן/בת הזוג." Style="{StaticResource Caption}" />
                 </VerticalStackLayout>
             </VerticalStackLayout>
+            </VerticalStackLayout>
 
             <!-- Server address: opened automatically when none is configured -->
             <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowServerSettings}">
@@ -56,16 +81,21 @@
 
             <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
 
-            <Button Text="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsEnabled="{Binding IsNotBusy}" Margin="0,12,0,0" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             <Label Text="מתחברים לשרת... בפעם הראשונה אחרי הפסקה זה יכול לקחת עד דקה."
                    IsVisible="{Binding IsBusy}" Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsNotResetMode}">
+            <Button Text="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsEnabled="{Binding IsNotBusy}" Margin="0,12,0,0" />
             <!-- Sign in with Google: only where the phone and this build support it -->
             <Button Text="המשך עם Google" Command="{Binding GoogleCommand}" IsVisible="{Binding GoogleAvailable}"
                     IsEnabled="{Binding IsNotBusy}" Style="{StaticResource SecondaryButton}" />
             <Label Text="משתמשים חדשים: ממלאים קודם שם משק בית או קוד הצטרפות (בהרשמה), ואז לוחצים על Google."
                    IsVisible="{Binding ShowGoogleRegisterHint}" Style="{StaticResource Caption}" />
+            <Button Text="שכחתי סיסמה" Command="{Binding ShowForgotPasswordCommand}" IsVisible="{Binding CanForgotPassword}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource Primary}" FontSize="14" />
             <Button Text="{Binding ToggleModeText}" Command="{Binding ToggleModeCommand}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout>
             <Button Text="הגדרות שרת" Command="{Binding ToggleServerSettingsCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource Gray500}" FontSize="13" />
 

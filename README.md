@@ -53,6 +53,7 @@ Database__Provider=Sqlite ConnectionStrings__ClubIt="Data Source=clubit.db" dotn
 | `Database:Provider` | `Postgres` | `Sqlite` לניסוי מקומי (בלי מיגרציות) |
 | `Jwt:SigningKey` | ריק | **חובה**, לפחות 32 תווים. בפיתוח מוגדר ב-`appsettings.Development.json`. בייצור יש לספק אותו כסוד (למשל משתנה סביבה `Jwt__SigningKey`) |
 | `Jwt:ExpirationDays` | 30 | |
+| `Email:SmtpHost`, `Email:SmtpPort` (587), `Email:UseSsl` (true), `Email:UserName`, `Email:Password`, `Email:From` | ריק | שרת SMTP לשליחת קוד איפוס סיסמה (למשל משתני סביבה `Email__SmtpHost`). בלי `SmtpHost` לא נשלחים מיילים, ו"שכחתי סיסמה" לא תעבוד |
 | `Google:ClientId` | ריק | ה-Web client ID של Google Cloud, לכניסה עם Google (משתנה סביבה `Google__ClientId`). ריק = הכניסה עם Google כבויה בשרת |
 
 השרת לא יעלה אם מפתח ה-JWT חסר או קצר מדי.
@@ -145,6 +146,8 @@ dotnet ef migrations add <Name> --project src/ClubIt.Infrastructure --startup-pr
 |---|---|---|
 | POST | `/api/auth/register` | הרשמה: יצירת משק בית (`householdName`) או הצטרפות לקיים (`inviteCode`) |
 | POST | `/api/auth/login` | התחברות, מחזיר JWT |
+| POST | `/api/auth/forgot-password` | שולח למייל קוד איפוס סיסמה בן 6 ספרות. תמיד מחזיר 204, גם אם הכתובת לא רשומה |
+| POST | `/api/auth/reset-password` | `{email, code, newPassword}`: קובע סיסמה חדשה עם הקוד מהמייל |
 | POST | `/api/auth/google` | כניסה עם Google ID token (`idToken`). למשתמש חדש גם `householdName` או `inviteCode` |
 | GET | `/api/clubs` | כל המועדונים |
 | GET | `/api/household` | משק הבית, קוד ההצטרפות והחברים בו |
