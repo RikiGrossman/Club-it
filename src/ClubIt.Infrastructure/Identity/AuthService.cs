@@ -117,6 +117,8 @@ public class AuthService(
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null || await userManager.IsLockedOutAsync(user))
         {
+            // Logged only on the server (the app gets the same answer either way). No address is written.
+            logger.LogInformation("Password reset requested: no email sent ({Reason}).", user is null ? "no account with that address" : "account is locked out");
             return;
         }
 
@@ -129,6 +131,7 @@ public class AuthService(
                 $"שלום {user.DisplayName},\n\nקוד האיפוס שלך: {code}\n\nהקוד תקף למספר דקות. מקלידים אותו באפליקציה יחד עם הסיסמה החדשה.\n" +
                 "אם לא ביקשת לאפס סיסמה אפשר להתעלם מהמייל, והסיסמה הנוכחית נשארת כמו שהיא.",
                 cancellationToken);
+            logger.LogInformation("Password reset email handed to the mail server.");
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
