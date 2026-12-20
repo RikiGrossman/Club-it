@@ -2,14 +2,9 @@ name: Android app
 
 # Builds an installable APK and publishes it as the "android-latest" release,
 # so it can be downloaded straight to a phone.
+# The regular Club it app is the WebView one (android-app.yml, release "app-latest"). This MAUI build is an
+# experiment, so it only runs when started by hand (Actions -> Android app -> Run workflow).
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/ClubIt.Mobile/**"
-      - "src/ClubIt.Mobile.Core/**"
-      - "src/ClubIt.Contracts/**"
-      - ".github/workflows/android-release.yml"
   workflow_dispatch:
 
 permissions:
