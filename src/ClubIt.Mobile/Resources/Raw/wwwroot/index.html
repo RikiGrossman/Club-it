@@ -892,24 +892,37 @@ if(NATIVE&&NATIVE.readCalStore){
 </script>
 <script>
 /* The account card: always shown inside the app, with the reason when it cannot read the account. */
-(async()=>{
+(()=>{
+  const $=id=>document.getElementById(id);
   const N=window.ClubItNative;
   if(!N||!N.whoami)return;
-  const $=id=>document.getElementById(id);
-  try{
-    $("acct").hidden=false;
-    $("acct-open").onclick=()=>N.openSettings();
-    $("acct-name").textContent="בודק מי מחובר...";
-    const r=await Promise.race([N.whoami(),new Promise(res=>setTimeout(()=>res(null),8000))]);
+  let shown=false;
+  const render=r=>{
+    shown=true;
     if(!r||!r.ok){
       $("acct-name").textContent="לא הצלחתי לקרוא את פרטי החשבון";
-      $("acct-how").textContent=!r?"האפליקציה לא ענתה":(r.error||"אין משתמש מחובר");
+      $("acct-how").textContent=(r&&r.error)||"אין משתמש מחובר";
       return;
     }
     $("acct-name").textContent=r.name||"";
     $("acct-mail").textContent=r.email||"";
     const how=r.method==="google"?"נכנסת דרך Google":r.method==="password"?"נכנסת עם אימייל וסיסמה":"";
     $("acct-how").textContent=[how,r.household?"משק בית: "+r.household:""].filter(Boolean).join(" · ");
+  };
+  /* The phone pushes the account in (see HomePage.OnAppearing); asking the phone is the second way. */
+  window.__account=r=>{try{render(r)}catch(e){}return "done"};
+  try{
+    $("acct").hidden=false;
+    $("acct-open").onclick=()=>N.openSettings();
+    $("acct-name").textContent="בודק מי מחובר...";
+    Promise.race([N.whoami(),new Promise(res=>setTimeout(()=>res(null),12000))]).then(r=>{
+      if(shown)return;
+      if(r&&r.ok)render(r);
+      else{
+        $("acct-name").textContent="לא הצלחתי לקרוא את פרטי החשבון";
+        $("acct-how").textContent=!r?"האפליקציה לא ענתה":(r.error||"אין משתמש מחובר");
+      }
+    }).catch(e=>{if(!shown){$("acct-name").textContent="לא הצלחתי לקרוא את פרטי החשבון";$("acct-how").textContent=String(e&&e.message||e)}});
   }catch(e){
     $("acct-name").textContent="לא הצלחתי לקרוא את פרטי החשבון";
     $("acct-how").textContent=String(e&&e.message||e);
