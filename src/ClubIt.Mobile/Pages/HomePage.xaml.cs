@@ -7,9 +7,14 @@ public partial class HomePage : ContentPage, IHomeHost
 {
 	private readonly HomeBridge _bridge;
 
-	public HomePage(IClubItApi api, ISessionStore session)
+	private readonly ISessionStore _session;
+	private readonly INavigationService _navigation;
+
+	public HomePage(IClubItApi api, ISessionStore session, INavigationService navigation)
 	{
 		InitializeComponent();
+		_session = session;
+		_navigation = navigation;
 		_bridge = new HomeBridge(api, session, this);
 	}
 
@@ -29,6 +34,12 @@ public partial class HomePage : ContentPage, IHomeHost
 			Title = subject,
 			Text = text
 		}));
+
+	public async Task SignOutAsync()
+	{
+		await _session.ClearAsync();
+		await _navigation.ShowLoginAsync();
+	}
 
 	public Task OpenAdminAsync() =>
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Search));

@@ -11,6 +11,8 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
     {
         public List<(string Subject, string Text)> Shared { get; } = [];
         public int AdminOpened { get; private set; }
+        public int SignedOut { get; private set; }
+        public Task SignOutAsync() { SignedOut++; return Task.CompletedTask; }
         public Task ShareTextAsync(string subject, string text) { Shared.Add((subject, text)); return Task.CompletedTask; }
         public Task OpenAdminAsync() { AdminOpened++; return Task.CompletedTask; }
     }
@@ -42,6 +44,18 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
         Assert.True(answer["ok"]!.GetValue<bool>());
         Assert.Null(answer["data"]);
         Assert.Equal(Session.User!.Id.ToString(), answer["userId"]!.GetValue<string>());
+        Assert.Equal(Session.User.Email, answer["email"]!.GetValue<string>());
+        Assert.Equal(Session.User.DisplayName, answer["name"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Page_can_ask_to_sign_out()
+    {
+        var (bridge, host) = await BridgeAsync();
+
+        await AskAsync(bridge, 1, "sign-out");
+
+        Assert.Equal(1, host.SignedOut);
     }
 
     [Fact]

@@ -196,6 +196,10 @@ h2{font-size:22px;margin:18px 0 6px}
   <section class="view" id="v-clubs" hidden>
     <h2>המועדונים שלי</h2>
     <p class="small">מה שמכובה כאן לא יופיע בחיפוש ובבילויים.</p>
+    <div id="acct" class="form" hidden>
+      <p class="small" id="acct-who"></p>
+      <button class="btn lite" type="button" id="acct-out">התנתקות</button>
+    </div>
     <div id="clublist"></div>
     <button class="btn lite" type="button" id="adm" hidden>ניהול הטבות ומועדונים בחשבון</button>
     <p class="small">הנתונים נאספו מהעמודים הפתוחים של המועדונים ב-10 וב-11 בדצמבר 2026. מחירים ומלאי משתנים, אז כדאי לבדוק באתר לפני שקונים.</p>
@@ -232,7 +236,8 @@ h2{font-size:22px;margin:18px 0 6px}
     shareRequest:(id,method,path,token,body)=>{
       call("share",{method,path,token,body}).then(r=>{if(window.onShareDone)window.onShareDone(id,r.status|0,r.text||"")});
     },
-    openAdmin:()=>{call("open-admin")}
+    openAdmin:()=>{call("open-admin")},
+    signOut:()=>{call("sign-out")}
   };
   Object.defineProperty(window.ClubItNative,"bridge",{get:()=>bridge});
 
@@ -256,6 +261,15 @@ h2{font-size:22px;margin:18px 0 6px}
   const schedule=()=>{clearTimeout(timer);timer=setTimeout(push,1500)};
   window.__walletChanged=()=>{try{localStorage.setItem(DIRTY,"1")}catch(e){}schedule()};
 
+  window.__account=null;
+  const showAccount=r=>{
+    if(!r||!r.ok)return;
+    window.__account={name:r.name||"",email:r.email||""};
+    const box=document.getElementById("acct");if(!box)return;
+    document.getElementById("acct-who").textContent="מחובר כ-"+(r.name||r.email)+(r.name&&r.email?" ("+r.email+")":"");
+    box.hidden=false;
+  };
+  window.__showAccount=()=>showAccount(window.__lastWho);
   window.__bootWallet=async()=>{
     bridge=await waitBridge();
     if(!bridge)return;
@@ -263,6 +277,7 @@ h2{font-size:22px;margin:18px 0 6px}
     const first=await Promise.race([call("wallet-get"),new Promise(r=>setTimeout(()=>r(null),4000))]);
     const adopt=r=>{
       if(!r||!r.ok)return false;
+      window.__lastWho=r;showAccount(r);
       if(localStorage.getItem(USER)!==r.userId){
         /* A different account on this phone: its cache must not leak into this one. */
         localStorage.removeItem(KEY);localStorage.removeItem(DIRTY);localStorage.setItem(USER,r.userId);
@@ -873,6 +888,12 @@ if(NATIVE&&NATIVE.readCalStore){
     NATIVE.readCalStore();
   }
 }
+{const o=$("#acct-out");if(o)o.onclick=()=>{
+  if(!confirm("להתנתק מהחשבון?"))return;
+  try{localStorage.removeItem("clubit");localStorage.removeItem("clubit_dirty");localStorage.removeItem("clubit_user")}catch(e){}
+  NATIVE.signOut();
+}}
+if(window.__lastWho)window.__showAccount();
 {const b=$("#adm");if(b&&NATIVE.bridge){b.hidden=false;b.onclick=()=>NATIVE.openAdmin()}}
 }
 })();

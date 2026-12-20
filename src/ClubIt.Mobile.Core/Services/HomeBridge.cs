@@ -11,6 +11,9 @@ public interface IHomeHost
 
     /// <summary>Goes to the screens that manage the account's benefits and clubs.</summary>
     Task OpenAdminAsync();
+
+    /// <summary>Signs out of the account and returns to the login screen.</summary>
+    Task SignOutAsync();
 }
 
 /// <summary>
@@ -49,6 +52,8 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host)
                     var wallet = await api.GetWalletAsync(cancellationToken);
                     answer["ok"] = true;
                     answer["userId"] = session.User?.Id.ToString() ?? "";
+                    answer["name"] = session.User?.DisplayName ?? "";
+                    answer["email"] = session.User?.Email ?? "";
                     // The page keeps the wallet as a string in its cache, so it travels as one.
                     answer["data"] = wallet.Data?.GetRawText();
                     break;
@@ -75,6 +80,11 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host)
 
                 case "send-text":
                     await host.ShareTextAsync(args["subject"]?.GetValue<string>() ?? "", args["text"]?.GetValue<string>() ?? "");
+                    answer["ok"] = true;
+                    break;
+
+                case "sign-out":
+                    await host.SignOutAsync();
                     answer["ok"] = true;
                     break;
 
