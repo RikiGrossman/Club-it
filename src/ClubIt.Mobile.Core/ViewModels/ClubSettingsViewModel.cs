@@ -117,6 +117,9 @@ public partial class ClubSettingsViewModel(
     private Task ManageMerchantsAsync() => navigation.GoToAsync(Routes.Merchants);
 
     [RelayCommand]
+    private Task OpenTermsAsync() => navigation.GoToAsync(Routes.Terms);
+
+    [RelayCommand]
     private async Task SignOutAsync()
     {
         if (await dialogs.ConfirmAsync("התנתקות", "להתנתק מהחשבון?", "התנתקות"))

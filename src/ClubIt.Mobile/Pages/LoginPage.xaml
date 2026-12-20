@@ -53,6 +53,13 @@
                 <Entry Text="{Binding DisplayName}" Placeholder="איך לקרוא לכם?" />
 
                 <HorizontalStackLayout Spacing="8">
+                    <CheckBox IsChecked="{Binding AcceptedTerms}" VerticalOptions="Center" />
+                    <Label Text="קראתי ואני מאשר/ת את תנאי השימוש ומדיניות הפרטיות" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <Button Text="קריאת תנאי השימוש ומדיניות הפרטיות" Command="{Binding OpenTermsCommand}"
+                        BackgroundColor="Transparent" TextColor="{StaticResource Primary}" FontSize="14" />
+
+                <HorizontalStackLayout Spacing="8">
                     <CheckBox IsChecked="{Binding JoinExistingHousehold}" VerticalOptions="Center" />
                     <Label Text="להצטרף למשק בית קיים (קיבלתי קוד מבן/בת הזוג)" VerticalOptions="Center" />
                 </HorizontalStackLayout>
@@ -96,6 +103,8 @@
                     BackgroundColor="Transparent" TextColor="{StaticResource Primary}" FontSize="14" />
             <Button Text="{Binding ToggleModeText}" Command="{Binding ToggleModeCommand}" Style="{StaticResource SecondaryButton}" />
             </VerticalStackLayout>
+            <Button Text="תנאי שימוש ומדיניות פרטיות" Command="{Binding OpenTermsCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource Gray500}" FontSize="13" />
             <Button Text="הגדרות שרת" Command="{Binding ToggleServerSettingsCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource Gray500}" FontSize="13" />
 

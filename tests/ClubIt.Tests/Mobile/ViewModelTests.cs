@@ -12,6 +12,7 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         var vm = new LoginViewModel(CreateApi(), Session, Navigation, Server)
         {
             IsRegisterMode = true,
+            AcceptedTerms = true,
             Email = $"vm-{Guid.NewGuid():N}@example.com",
             Password = "Password1",
             DisplayName = "ריקי",

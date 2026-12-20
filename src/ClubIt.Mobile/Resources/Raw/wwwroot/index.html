@@ -113,6 +113,8 @@ h2{font-size:22px;margin:18px 0 6px}
 .code{font-size:28px;font-weight:800;letter-spacing:4px;direction:ltr;unicode-bidi:isolate;text-align:center;background:var(--bg);border-radius:12px;padding:10px;margin:10px 0;user-select:all;-webkit-user-select:all}
 .mem-row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
 .form textarea.fld{height:96px;padding:10px 12px;resize:vertical;direction:ltr}
+.legal h2{font-size:20px;margin:22px 0 4px}.legal h3{font-size:16px;margin:14px 0 2px}.legal p,.legal li{font-size:14px;line-height:1.6;margin:4px 0}.legal ul{margin:4px 0;padding-inline-start:20px}
+#tos{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}#tos[hidden]{display:none}#tos .btn{width:100%;margin-top:14px}
 @media (prefers-reduced-motion:reduce){.sw span,.sw span::after{transition:none}}
 </style>
 </head>
@@ -210,7 +212,47 @@ h2{font-size:22px;margin:18px 0 6px}
     <div id="clublist"></div>
     <button class="btn lite" type="button" id="adm" hidden>ניהול הטבות ומועדונים בחשבון</button>
     <p class="small">הנתונים נאספו מהעמודים הפתוחים של המועדונים ב-10 וב-11 בדצמבר 2026. מחירים ומלאי משתנים, אז כדאי לבדוק באתר לפני שקונים.</p>
+    <a class="btn lite" href="#terms" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px">תנאי שימוש ומדיניות פרטיות</a>
     <p class="small ver" id="ver"></p>
+  </section>
+
+  <section class="view legal" id="v-terms" hidden>
+    <h2>תנאי שימוש ומדיניות פרטיות</h2>
+    <p class="small">עודכן: 20 בדצמבר 2026</p>
+    <div id="terms-text">
+<h2>תנאי שימוש</h2>
+<h3>1. הסכמה לתנאים</h3>
+<p>השימוש באפליקציית Club it (להלן: &quot;האפליקציה&quot;) כפוף לתנאי שימוש אלה ולמדיניות הפרטיות שבהמשך. אם אינך מסכימ/ה להם, אין להשתמש באפליקציה.</p>
+<p>Club it מרכזת במקום אחד הטבות ממועדוני צרכנות וכרטיסי אשראי וקופונים שקנית. המידע על ההטבות מוצג לנוחות בלבד ואיננו מחליף את המידע הרשמי באתרי המועדונים והעסקים. מחירים, תנאים ותוקף משתנים, ויש לוודא אותם מול המועדון לפני רכישה.</p>
+<h3>2. האפליקציה ניתנת כמות שהיא</h3>
+<p>האפליקציה ניתנת לשימוש &quot;כמות שהיא&quot; (AS IS) ו&quot;כפי שהיא זמינה&quot;, ללא כל אחריות, מפורשת או משתמעת, לרבות אחריות לדיוק, לשלמות, להתאמה למטרה מסוימת או לפעולה ללא תקלות או שגיאות.</p>
+<h3>3. אחריות המשתמש/ת לתוכן ולנתונים</h3>
+<p>המשתמש/ת אחראי/ת באופן בלעדי לכל תוכן ונתון שהוא/היא מזין/ה, שומר/ת או משתף/ת באפליקציה, ולכך שיש לו/ה הזכות להשתמש בהם.</p>
+<p>ההטבות, הקופונים, השוברים, פרטי הכרטיסים והמספרים שמוזנים באפליקציה (לרבות מספר שובר ו-CVV, אם בחרת להזין אותם), וכן ההטבות והרשתות שהוספת, הם באחריותך. מומלץ לא להזין פרטים רגישים שאינם הכרחיים.</p>
+<p>באחריות המשתמש/ת לשמור על סודיות פרטי הגישה שלו/ה ולגבות נתונים שחשובים לו/ה.</p>
+<h3>4. הגבלת אחריות</h3>
+<p>מפתחת האפליקציה (להלן: &quot;המפתחת&quot;) לא תישא באחריות לכל נזק, ישיר או עקיף, כספי או אחר, לרבות אובדן נתונים, אובדן רווח או הפסד הנובע מהשימוש באפליקציה או מחוסר היכולת להשתמש בה, בכפוף לדין החל.</p>
+<p>אין באמור כדי לפגוע בזכויות שאינן ניתנות להגבלה על פי דין.</p>
+<h3>5. זמינות השירות</h3>
+<p>המפתחת אינה מתחייבת לזמינות רציפה או ללא הפרעות של האפליקציה או של השירותים שמאחוריה, ולא לכך שהם יהיו נקיים מתקלות, מהפסקות או מאובדן נתונים. הקישורים לאתרים ולאפליקציות של מועדונים וגורמים אחרים מובילים לשירותים שאינם בשליטת המפתחת, והם כפופים לתנאים ולמדיניות שלהם.</p>
+<h3>6. שינוי והפסקת השירות</h3>
+<p>המפתחת רשאית בכל עת, לפי שיקול דעתה, לשנות את האפליקציה או את התנאים שלה, להוסיף או להסיר יכולות, או להפסיק את השירות כולו או חלקו, עם הודעה מראש או בלעדיה.</p>
+<h3>7. דין חל</h3>
+<p>על תנאים אלה ועל השימוש באפליקציה יחול דין מדינת ישראל בלבד. הסמכות הבלעדית לדון בכל מחלוקת תהיה לבתי המשפט המוסמכים בישראל.</p>
+<h2>מדיניות פרטיות</h2>
+<h3>מה נאסף</h3>
+<ul><li>חשבון: אימייל, סיסמה (נשמרת בצורה מוצפנת ולא כטקסט גלוי), שם להצגה, שם משק הבית וקוד ההצטרפות. בכניסה עם Google נקלטים האימייל והשם מחשבון Google שלך.</li><li>נתוני שימוש שהזנת: המועדונים שבחרת, ההטבות והרשתות שהוספת, והקופונים והשוברים שלך (כולל יתרה, תוקף ומספרים שהזנת).</li><li>שיתוף קופונים (אם בחרת בו): השם שהזנת והקופונים שסימנת לשיתוף נשלחים לשרת ונראים לחברי הקבוצה בלבד. אפשר לסמן קופון &quot;לא לשתף&quot;.</li><li>האפליקציה אינה כוללת פרסומות או כלי ניתוח שימוש, ואינה אוספת מיקום, אנשי קשר או תמונות.</li></ul>
+<h3>איפה הנתונים נשמרים</h3>
+<ul><li>במכשיר: פרטי ההתחברות (באחסון המאובטח של המכשיר), כתובת השרת, ונתוני הקופונים וההגדרות של ההטבות. מחיקת האפליקציה מוחקת אותם מהמכשיר.</li><li>בשרת: נתוני החשבון, משק הבית, ההטבות והקופונים נשמרים בשרת של Club it. השרת פועל בשירות האחסון Render, ומסד הנתונים הוא PostgreSQL בשירות Neon.</li><li>שליחת קוד איפוס סיסמה נעשית במייל דרך שירות הדואר Brevo, ובשימוש בכניסה עם Google הזיהוי מאומת מול Google.</li><li>האפליקציה מתחברת גם לאינטרנט כדי לטעון גופן (Google Fonts), לקרוא את רשימת ההטבות באתר חנות החוויות של כאל, לבדוק אם יש גרסה חדשה באתר GitHub ולפתוח דפי הטבות באתרי המועדונים. אתרים אלה כפופים למדיניות הפרטיות שלהם.</li><li>לא נמכור את המידע שלך ולא נעביר אותו לגורמים אחרים, למעט נותני השירות שצוינו לצורך הפעלת האפליקציה, או אם נידרש לכך על פי דין.</li></ul>
+<h3>מחיקת נתונים</h3>
+<p>אפשר למחוק חלק מהנתונים בעצמך: יציאה מקבוצת שיתוף מוחקת מהשרת את הקופונים ששיתפת, ומחיקת האפליקציה מוחקת את הנתונים שבמכשיר. את מחיקת החשבון וכל הנתונים שנשמרו בשרת אפשר לבקש בכל עת.</p>
+<p>אפשר גם לפנות במייל אל support.baktanaenglish@gmail.com ולבקש מחיקה של הנתונים שנשמרו עליך. הבקשה תטופל בהקדם האפשרי.</p>
+<h3>שינויים במדיניות</h3>
+<p>ייתכנו עדכונים במסמך זה. הגרסה העדכנית תופיע באפליקציה, עם תאריך העדכון.</p>
+<h3>יצירת קשר</h3>
+<p>support.baktanaenglish@gmail.com</p>
+    </div>
+    <a class="btn lite" href="#clubs" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px">חזרה</a>
   </section>
 </main>
 
@@ -693,10 +735,11 @@ function renderClubs(){
       <p>${esc(c.about)}</p><ul>${c.links.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`}).join("");
 }
 function show(){
-  let v=location.hash.slice(1);if(!["search","fun","mine","clubs"].includes(v))v="search";
-  for(const s of ["search","fun","mine","clubs"])$("#v-"+s).hidden=s!==v;
-  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(v==="search")render();else if(v==="fun")renderFun();else if(v==="mine")renderMine();else renderClubs();
+  let v=location.hash.slice(1);if(!["search","fun","mine","clubs","terms"].includes(v))v="search";
+  for(const s of ["search","fun","mine","clubs","terms"])$("#v-"+s).hidden=s!==v;
+  const tab=v==="terms"?"clubs":v;
+  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(v==="search")render();else if(v==="fun")renderFun();else if(v==="mine")renderMine();else if(v==="clubs")renderClubs();
   window.scrollTo(0,0);
 }
 $("#q").addEventListener("input",render);

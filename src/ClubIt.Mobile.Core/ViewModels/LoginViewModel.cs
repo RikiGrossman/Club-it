@@ -88,6 +88,12 @@ public partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     public partial string InviteCode { get; set; } = string.Empty;
 
+    /// <summary>Registration needs the person's approval of the terms of use and privacy policy.</summary>
+    [ObservableProperty]
+    public partial bool AcceptedTerms { get; set; }
+
+    private const string TermsRequiredMessage = "כדי להירשם יש לאשר את תנאי השימוש ומדיניות הפרטיות.";
+
     public bool HasInfo => !string.IsNullOrEmpty(InfoMessage);
 
     public bool IsNotResetMode => !IsResetMode;
@@ -100,6 +106,9 @@ public partial class LoginViewModel : ViewModelBase
     public string SubmitText => IsRegisterMode ? "הרשמה" : "כניסה";
 
     public string ToggleModeText => IsRegisterMode ? "כבר רשומים? להתחברות" : "משתמשים חדשים? להרשמה";
+
+    [RelayCommand]
+    private Task OpenTermsAsync() => _navigation.GoToAsync(Routes.Terms);
 
     [RelayCommand]
     private void ToggleServerSettings() => ShowServerSettings = !ShowServerSettings;
@@ -225,6 +234,12 @@ public partial class LoginViewModel : ViewModelBase
             return;
         }
 
+        if (IsRegisterMode && !AcceptedTerms)
+        {
+            ErrorMessage = TermsRequiredMessage;
+            return;
+        }
+
         string? idToken;
         try
         {
@@ -268,6 +283,12 @@ public partial class LoginViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrEmpty(Password))
         {
             ErrorMessage = "יש להזין אימייל וסיסמה.";
+            return;
+        }
+
+        if (IsRegisterMode && !AcceptedTerms)
+        {
+            ErrorMessage = TermsRequiredMessage;
             return;
         }
 
