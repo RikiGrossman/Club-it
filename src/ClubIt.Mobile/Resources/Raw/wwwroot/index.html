@@ -217,6 +217,10 @@ h2{font-size:22px;margin:18px 0 6px}
   <a href="#clubs" data-v="clubs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>המועדונים שלי</a>
 </nav>
 
+<!-- MAUI's HybridWebView serves this file itself; it defines window.HybridWebView (the bridge to the app).
+     Without this line the page has no bridge: no account card, no sharing, and nothing syncs to the account.
+     In a plain browser or in the old WebView-only app it simply does not load, and the page works on its own. -->
+<script src="_framework/hybridwebview.js"></script>
 <script>
 /* Bridge to the .NET MAUI host (HybridWebView). The same page also runs in the old WebView-only app,
    where there is no bridge: then everything stays on the phone, as before. */
