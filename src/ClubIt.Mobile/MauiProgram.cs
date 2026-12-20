@@ -50,6 +50,7 @@ public static class MauiProgram
 		services.AddTransient<BenefitEditPage>();
 		services.AddTransient<ClubSettingsPage>();
 		services.AddTransient<MerchantsPage>();
+		services.AddTransient<TermsPage>();
 
 		services.AddSingleton<AppShell>();
 

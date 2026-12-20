@@ -60,6 +60,7 @@ const url = `http://127.0.0.1:${server.address().port}/`;
 const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 ClubItApp/1.0.99" });
 await ctx.addInitScript(p => {
   window.__asked = 0;
+  localStorage.setItem("clubit-terms", "1"); // the first-run terms dialog would cover the page
   window.ClubItNative = { share() {}, readCalStore() { window.__asked++; setTimeout(() => window.onCalStore(p), 50); } };
 }, payload);
 const app = await ctx.newPage();
