@@ -68,12 +68,16 @@ jobs:
       - name: Collect APK
         run: cp "$(ls out/*-Signed.apk | head -n 1)" ClubIt.apk
 
+      # The installed app reads this to offer an in-app update (src/ClubIt.Mobile/Services/AppUpdater.cs).
+      - name: Version file
+        run: echo '{"versionCode":${{ github.run_number }},"versionName":"1.0.${{ github.run_number }}"}' > version.json
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest ClubIt.apk \
+          gh release create android-latest ClubIt.apk version.json \
             --target "${{ github.sha }}" \
             --title "Club it לאנדרואיד (גרסה 1.0.${{ github.run_number }})" \
-            --notes "להתקנה: פתחו את הדף הזה בטלפון, הורידו את ClubIt.apk ופתחו אותו. בפעם הראשונה אנדרואיד יבקש לאשר התקנה ממקור לא ידוע."
+            --notes "להתקנה: פתחו את הדף הזה בטלפון, הורידו את ClubIt.apk ופתחו אותו. בפעם הראשונה אנדרואיד יבקש לאשר התקנה ממקור לא ידוע. מגרסה זו והלאה האפליקציה מציעה עדכון בעצמה."
