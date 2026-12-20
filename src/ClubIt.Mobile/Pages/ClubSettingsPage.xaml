@@ -42,7 +42,8 @@
                     <Label Text="קוד הצטרפות לבן/בת הזוג:" Style="{StaticResource Caption}" />
                     <Label Text="{Binding Household.InviteCode}" FontSize="22" FontAttributes="Bold"
                            FlowDirection="LeftToRight" HorizontalOptions="Start" TextColor="{StaticResource Primary}" />
-                    <Label Text="בהרשמה, בחרו &quot;להצטרף למשק בית קיים&quot; והזינו את הקוד." Style="{StaticResource Caption}" />
+                    <Button Text="העתקת הקוד" Command="{Binding CopyInviteCodeCommand}" Style="{StaticResource SecondaryButton}" />
+                    <Label Text="את הקוד שולחים לבן/בת הזוג. הם מזינים אותו כאן, בהצטרפות למשק בית קיים, או בהרשמה." Style="{StaticResource Caption}" />
 
                     <Label Text="חברי משק הבית" Style="{StaticResource FieldLabel}" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Household.Members}">
@@ -52,6 +53,17 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Join another household with its code -->
+            <Label Text="הצטרפות למשק בית קיים" Style="{StaticResource SectionTitle}" Margin="0,16,0,0" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="הדביקו כאן את הקוד שקיבלתם מבן/בת הזוג. החשבון יעבור למשק הבית שלהם." Style="{StaticResource Caption}" />
+                    <Entry Text="{Binding JoinCode}" Placeholder="קוד בן 8 תווים" FlowDirection="LeftToRight"
+                           Keyboard="Plain" MaxLength="16" ReturnCommand="{Binding JoinHouseholdCommand}" />
+                    <Button Text="הצטרפות" Command="{Binding JoinHouseholdCommand}" IsEnabled="{Binding IsNotBusy}" />
                 </VerticalStackLayout>
             </Border>
 

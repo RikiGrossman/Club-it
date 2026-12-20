@@ -19,6 +19,7 @@ public static class MauiProgram
 		services.AddSingleton<INavigationService, ShellNavigationService>();
 		services.AddSingleton<IDialogService, DialogService>();
 		services.AddSingleton<IUrlLauncher, UrlLauncher>();
+		services.AddSingleton<IClipboardService, ClipboardService>();
 		services.AddSingleton<IServerSettings, PreferencesServerSettings>();
 		services.AddSingleton(sp => new ClubItApiClient(
 			// A free-tier server that went to sleep needs up to about a minute to wake up.

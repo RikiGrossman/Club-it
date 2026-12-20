@@ -13,6 +13,9 @@ public record RegisterRequest(
 
 public record LoginRequest(string Email, string Password);
 
+/// <summary>Moves the signed-in person to another existing household, by that household's invite code.</summary>
+public record JoinHouseholdRequest(string InviteCode);
+
 /// <summary>Asks for a password reset code to be emailed. The answer never reveals whether the address is registered.</summary>
 public record ForgotPasswordRequest(string Email);
 

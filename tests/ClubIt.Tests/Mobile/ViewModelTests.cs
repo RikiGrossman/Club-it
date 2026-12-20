@@ -172,7 +172,7 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
     public async Task Club_settings_view_model_saves_selection_for_the_household()
     {
         var api = await SignedInApiAsync();
-        var vm = new ClubSettingsViewModel(api, Session, Navigation, Dialogs);
+        var vm = new ClubSettingsViewModel(api, Session, Navigation, Dialogs, Clipboard);
         await vm.LoadAsync();
 
         Assert.NotNull(vm.Household);
@@ -187,6 +187,46 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         await vm.SignOutCommand.ExecuteAsync(null);
         Assert.False(Session.IsSignedIn);
         Assert.True(Navigation.ShowedLogin);
+    }
+
+    [Fact]
+    public async Task Club_settings_copies_the_invite_code_and_joins_a_partners_household()
+    {
+        var partnerApi = await SignedInApiAsync();
+        var partnerHousehold = await partnerApi.GetHouseholdAsync();
+
+        var api = await SignedInApiAsync();
+        var vm = new ClubSettingsViewModel(api, Session, Navigation, Dialogs, Clipboard);
+        await vm.LoadAsync();
+
+        await vm.CopyInviteCodeCommand.ExecuteAsync(null);
+        Assert.Equal(vm.Household!.InviteCode, Clipboard.Text);
+
+        vm.JoinCode = $" {partnerHousehold.InviteCode.ToLowerInvariant()} ";
+        await vm.JoinHouseholdCommand.ExecuteAsync(null);
+
+        Assert.Equal(partnerHousehold.Id, vm.Household!.Id);
+        Assert.Equal(partnerHousehold.Id, Session.User!.HouseholdId);
+        Assert.Equal(string.Empty, vm.JoinCode);
+        Assert.Equal(2, (await api.GetHouseholdAsync()).Members.Count);
+    }
+
+    [Fact]
+    public async Task Club_settings_does_not_join_when_the_code_is_wrong_or_not_confirmed()
+    {
+        var api = await SignedInApiAsync();
+        var before = (await api.GetHouseholdAsync()).Id;
+
+        var vm = new ClubSettingsViewModel(api, Session, Navigation, Dialogs, Clipboard);
+        vm.JoinCode = "ZZZZZZZZ";
+        await vm.JoinHouseholdCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.ErrorMessage);
+
+        var declining = new ClubSettingsViewModel(api, Session, Navigation, new FakeDialogs(confirm: false), Clipboard);
+        declining.JoinCode = "ZZZZZZZZ";
+        await declining.JoinHouseholdCommand.ExecuteAsync(null);
+
+        Assert.Equal(before, (await api.GetHouseholdAsync()).Id);
     }
 
     [Fact]

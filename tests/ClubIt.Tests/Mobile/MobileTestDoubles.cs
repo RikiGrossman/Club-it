@@ -34,6 +34,17 @@ public class FakeNavigation : INavigationService
     }
 }
 
+public class FakeClipboard : IClipboardService
+{
+    public string? Text { get; private set; }
+
+    public Task SetTextAsync(string text)
+    {
+        Text = text;
+        return Task.CompletedTask;
+    }
+}
+
 public class FakeDialogs(bool confirm = true) : IDialogService
 {
     public List<string> Alerts { get; } = [];

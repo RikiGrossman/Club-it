@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ClubIt.Contracts;
+using ClubIt.Contracts.Auth;
 using ClubIt.Contracts.Clubs;
 using ClubIt.Contracts.Households;
 using ClubIt.Mobile.Core.Services;
@@ -13,12 +14,17 @@ public partial class ClubSettingsViewModel(
     IClubItApi api,
     ISessionStore session,
     INavigationService navigation,
-    IDialogService dialogs) : ViewModelBase
+    IDialogService dialogs,
+    IClipboardService clipboard) : ViewModelBase
 {
     public ObservableCollection<SelectableClub> Clubs { get; } = [];
 
     [ObservableProperty]
     public partial HouseholdDto? Household { get; set; }
+
+    /// <summary>The invite code the person typed (or pasted) to move to another household.</summary>
+    [ObservableProperty]
+    public partial string JoinCode { get; set; } = string.Empty;
 
     public string UserName => session.User?.DisplayName ?? string.Empty;
 
@@ -59,6 +65,48 @@ public partial class ClubSettingsViewModel(
             await dialogs.AlertAsync("נשמר", clubIds.Count == 0
                 ? "לא סומנו מועדונים, ולכן החיפוש לא יחזיר הטבות."
                 : $"סומנו {clubIds.Count} מועדונים למשק הבית.");
+        }
+    }
+
+    /// <summary>Copies the household's invite code, so it can be sent to a partner.</summary>
+    [RelayCommand]
+    private async Task CopyInviteCodeAsync()
+    {
+        if (Household is null)
+        {
+            return;
+        }
+
+        await clipboard.SetTextAsync(Household.InviteCode);
+        await dialogs.AlertAsync("הקוד הועתק", $"הקוד {Household.InviteCode} הועתק. אפשר להדביק אותו בהודעה לבן או לבת הזוג.");
+    }
+
+    /// <summary>Moves this account to the household with the typed code (e.g. a partner's), after a confirmation.</summary>
+    [RelayCommand]
+    private async Task JoinHouseholdAsync()
+    {
+        var code = JoinCode.Trim();
+        if (code.Length == 0)
+        {
+            ErrorMessage = "יש להזין או להדביק את קוד ההצטרפות.";
+            return;
+        }
+
+        if (!await dialogs.ConfirmAsync(
+                "מעבר למשק בית אחר",
+                "החשבון יעבור למשק הבית עם הקוד הזה, ותראו את המועדונים וההטבות שלו. הקופונים שלכם נשארים אצלכם. להמשיך?",
+                "המשך"))
+        {
+            return;
+        }
+
+        AuthResponse? auth = null;
+        if (await RunAsync(async () => auth = await api.JoinHouseholdAsync(new JoinHouseholdRequest(code))))
+        {
+            await session.SaveAsync(auth!, session.LoginMethod);
+            JoinCode = string.Empty;
+            await LoadAsync();
+            await dialogs.AlertAsync("הצטרפתם", $"עברתם למשק הבית \"{auth!.User.HouseholdName}\".");
         }
     }
 
