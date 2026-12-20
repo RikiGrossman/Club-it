@@ -25,6 +25,7 @@ public interface IUrlLauncher
 public static class Routes
 {
     public const string Login = "//login";
+    public const string Home = "//main/home";
     public const string Search = "//main/search";
     public const string BenefitDetails = "benefit";
     public const string BenefitEdit = "benefit-edit";

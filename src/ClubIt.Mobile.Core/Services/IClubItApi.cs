@@ -4,6 +4,7 @@ using ClubIt.Contracts.Categories;
 using ClubIt.Contracts.Clubs;
 using ClubIt.Contracts.Households;
 using ClubIt.Contracts.Merchants;
+using ClubIt.Contracts.Wallet;
 
 namespace ClubIt.Mobile.Core.Services;
 
@@ -15,6 +16,16 @@ public interface IClubItApi
     Task ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken cancellationToken = default);
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
     Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The signed-in person's coupons and club picks, kept with the account.</summary>
+    Task<WalletDto> GetWalletAsync(CancellationToken cancellationToken = default);
+    Task ReplaceWalletAsync(System.Text.Json.JsonElement data, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A call to the coupon-sharing endpoints (<c>/api/share</c>) for the Club it screens. Returns the status
+    /// and body as they came (status 0 when there was no connection) instead of throwing.
+    /// </summary>
+    Task<(int Status, string Text)> ShareCallAsync(string method, string path, string? shareToken, string? body, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ClubDto>> GetClubsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);

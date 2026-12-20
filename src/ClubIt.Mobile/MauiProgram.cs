@@ -39,6 +39,7 @@ public static class MauiProgram
 		services.AddTransient<MerchantsViewModel>();
 
 		services.AddTransient<LoginPage>();
+		services.AddTransient<HomePage>();
 		services.AddTransient<SearchPage>();
 		services.AddTransient<BenefitDetailsPage>();
 		services.AddTransient<EntertainmentPage>();
