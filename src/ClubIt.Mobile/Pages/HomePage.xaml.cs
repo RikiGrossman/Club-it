@@ -30,6 +30,9 @@ public partial class HomePage : ContentPage, IHomeHost
 			Text = text
 		}));
 
+	public Task OpenSettingsAsync() =>
+		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
+
 	public Task OpenAdminAsync() =>
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Search));
 }

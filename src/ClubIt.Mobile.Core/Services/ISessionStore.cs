@@ -9,12 +9,21 @@ public interface ISessionStore
     UserDto? User { get; }
     bool IsSignedIn { get; }
 
+    /// <summary>How the user signed in on this phone: <see cref="LoginMethods.Google"/> or <see cref="LoginMethods.Password"/>; null if unknown.</summary>
+    string? LoginMethod { get; }
+
     Task LoadAsync();
-    Task SaveAsync(AuthResponse auth);
+    Task SaveAsync(AuthResponse auth, string? loginMethod = null);
     Task ClearAsync();
 }
 
 /// <summary>Non-persistent session store, used by tests and as a fallback.</summary>
+public static class LoginMethods
+{
+    public const string Google = "google";
+    public const string Password = "password";
+}
+
 public class InMemorySessionStore : ISessionStore
 {
     private DateTime _expiresAtUtc;
@@ -25,8 +34,11 @@ public class InMemorySessionStore : ISessionStore
 
     public Task LoadAsync() => Task.CompletedTask;
 
-    public Task SaveAsync(AuthResponse auth)
+    public string? LoginMethod { get; private set; }
+
+    public Task SaveAsync(AuthResponse auth, string? loginMethod = null)
     {
+        LoginMethod = loginMethod;
         Token = auth.Token;
         User = auth.User;
         _expiresAtUtc = auth.ExpiresAtUtc;
@@ -37,6 +49,7 @@ public class InMemorySessionStore : ISessionStore
     {
         Token = null;
         User = null;
+        LoginMethod = null;
         _expiresAtUtc = default;
         return Task.CompletedTask;
     }

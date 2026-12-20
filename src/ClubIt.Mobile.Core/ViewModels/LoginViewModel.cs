@@ -252,7 +252,7 @@ public partial class LoginViewModel : ViewModelBase
 
         if (succeeded && auth is not null)
         {
-            await _session.SaveAsync(auth);
+            await _session.SaveAsync(auth, LoginMethods.Google);
             await _navigation.ShowMainAsync();
         }
     }
@@ -304,7 +304,7 @@ public partial class LoginViewModel : ViewModelBase
 
         if (succeeded && auth is not null)
         {
-            await _session.SaveAsync(auth);
+            await _session.SaveAsync(auth, LoginMethods.Password);
             Password = string.Empty;
             await _navigation.ShowMainAsync();
         }
