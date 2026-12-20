@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ClubIt.Mobile.Core.Services;
 
 namespace ClubIt.Mobile.Pages;
@@ -6,11 +7,49 @@ namespace ClubIt.Mobile.Pages;
 public partial class HomePage : ContentPage, IHomeHost
 {
 	private readonly HomeBridge _bridge;
+	private readonly ISessionStore _session;
 
 	public HomePage(IClubItApi api, ISessionStore session)
 	{
 		InitializeComponent();
+		_session = session;
 		_bridge = new HomeBridge(api, session, this);
+	}
+
+	/// <summary>
+	/// Hands the signed-in account to the page. The page's own question goes the other way (page to phone),
+	/// which did not always get an answer on some phones, so the phone also pushes it, until the page confirms.
+	/// </summary>
+	protected override async void OnAppearing()
+	{
+		base.OnAppearing();
+		try
+		{
+			var user = _session.User;
+			var json = JsonSerializer.Serialize(new
+			{
+				ok = user is not null,
+				error = user is null ? "אין משתמש מחובר" : null,
+				name = user?.DisplayName ?? "",
+				email = user?.Email ?? "",
+				household = user?.HouseholdName ?? "",
+				method = _session.LoginMethod ?? ""
+			});
+			for (var i = 0; i < 20; i++)
+			{
+				await Task.Delay(1000);
+				var answer = await MainThread.InvokeOnMainThreadAsync(() =>
+					Web.EvaluateJavaScriptAsync($"window.__account ? window.__account({json}) : 'wait'"));
+				if (answer is not null && answer.Contains("done"))
+				{
+					return;
+				}
+			}
+		}
+		catch (Exception)
+		{
+			// The card then falls back to asking the phone itself, and says why it could not.
+		}
 	}
 
 	private async void OnRawMessageReceived(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
