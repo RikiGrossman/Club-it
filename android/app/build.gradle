@@ -23,18 +23,13 @@ android {
 
     signingConfigs {
         // A fixed key, so a new version installs over the old one and keeps the data on the phone.
-        // GitHub secrets win if set; otherwise the key committed in android/signing (see its README).
+        // The cloud build passes the key's path and password (see android/signing/README.md). No key, no signature.
         fixed {
             if (System.getenv("KEYSTORE_FILE")) {
                 storeFile file(System.getenv("KEYSTORE_FILE"))
                 storePassword System.getenv("KEYSTORE_PASSWORD")
                 keyAlias System.getenv("KEY_ALIAS")
                 keyPassword System.getenv("KEYSTORE_PASSWORD")
-            } else {
-                storeFile rootProject.file("signing/clubit.keystore")
-                storePassword "clubit-public"
-                keyAlias "clubit"
-                keyPassword "clubit-public"
             }
         }
     }
@@ -63,7 +58,7 @@ android {
         release {
             minifyEnabled false
             // The Play bundle is built unsigned and signed afterwards with the Play upload key.
-            signingConfig System.getenv("UNSIGNED") ? null : signingConfigs.fixed
+            signingConfig((System.getenv("UNSIGNED") || !System.getenv("KEYSTORE_FILE")) ? null : signingConfigs.fixed)
         }
     }
 
