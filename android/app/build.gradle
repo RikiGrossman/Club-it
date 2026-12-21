@@ -58,7 +58,7 @@ android {
         release {
             minifyEnabled false
             // The Play bundle is built unsigned and signed afterwards with the Play upload key.
-            signingConfig (System.getenv("UNSIGNED") || !System.getenv("KEYSTORE_FILE")) ? null : signingConfigs.fixed
+            signingConfig((System.getenv("UNSIGNED") || !System.getenv("KEYSTORE_FILE")) ? null : signingConfigs.fixed)
         }
     }
 
