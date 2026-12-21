@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Optional, under Settings -> Secrets and variables -> Actions:
-      # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS give a fixed signing key,
-      # instead of the fixed key committed in android/signing.
+      # SIGNING_PASSPHRASE opens the encrypted key in android/signing (see its README).
+      # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS, if set, are used instead.
       KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
@@ -38,22 +38,33 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Signing key
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clubit.keystore"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/clubit.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          else
+            .github/scripts/signing-key.sh android/signing/clubit.keystore.enc clubit
+            if grep -q '^SIGNING_KEYSTORE=' "$GITHUB_ENV"; then
+              echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+              echo "KEYSTORE_PASSWORD=$SIGNING_PASSPHRASE" >> "$GITHUB_ENV"
+              echo "KEY_ALIAS=clubit" >> "$GITHUB_ENV"
+            fi
           fi
 
       - name: Build APK
         env:
           BUILD_NUMBER: ${{ github.run_number }}
           CLUBIT_SHARE_URL: ${{ vars.CLUBIT_API_URL }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: gradle -p android assembleSideloadRelease --no-daemon
 
       - name: Collect APK
-        run: cp android/app/build/outputs/apk/sideload/release/app-sideload-release.apk ClubIt.apk
+        run: cp "$(ls android/app/build/outputs/apk/sideload/release/*.apk | head -n 1)" ClubIt.apk
 
       - name: Publish release
         env:

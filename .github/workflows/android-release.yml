@@ -20,9 +20,8 @@ jobs:
     env:
       # Optional, set under Settings -> Secrets and variables -> Actions.
       # CLUBIT_API_URL (variable): default server address baked into the app.
-      # ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS (secrets): a fixed signing key,
-      # so new versions install over old ones. Without them each build gets its own key and the old app
-      # must be uninstalled before installing a new one.
+      # SIGNING_PASSPHRASE (secret) opens the encrypted key in android/signing, so new versions install over
+      # old ones. ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS, if set, are used instead.
       KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
@@ -41,21 +40,23 @@ jobs:
 
       - name: Signing arguments
         id: signing
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clubit.keystore"
             echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/clubit.keystore -p:AndroidSigningKeyAlias=${{ secrets.ANDROID_KEY_ALIAS }} -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
           fi
-          # No secrets: sign with the fixed key committed in android/signing, so every build has the same
-          # signature and installs over the previous one. (Without a fixed key each build gets a random one
-          # and Android refuses the update until the old app is uninstalled.)
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$PWD/android/signing/clubit.keystore -p:AndroidSigningKeyAlias=clubit -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+            .github/scripts/signing-key.sh android/signing/clubit.keystore.enc clubit
+            if grep -q '^SIGNING_KEYSTORE=' "$GITHUB_ENV"; then
+              echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/release.keystore -p:AndroidSigningKeyAlias=clubit -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Build APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'clubit-public' }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SIGNING_PASSPHRASE }}
         run: >
           dotnet publish src/ClubIt.Mobile/ClubIt.Mobile.csproj
           -f net10.0-android -c Release -o out
