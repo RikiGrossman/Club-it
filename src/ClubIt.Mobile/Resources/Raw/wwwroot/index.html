@@ -677,7 +677,7 @@ function mineCard(m,withActs){
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
   </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"יתרה"}</small></div>
   ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}
-  ${isMP(m)?`<a class="go" href="${MP_BAL}" target="_blank" rel="noopener">בדיקת יתרה באתר מולטיפאס ←</a>`:""}${withActs&&!m.owner?editBtns(m):""}</article>`;
+  ${isMP(m)?`<a class="go" href="${MP_BAL}" target="_blank" rel="noopener" data-mpbal="${m.id}">${m.num?"העתקת המספר ובדיקת יתרה באתר מולטיפאס":"בדיקת יתרה באתר מולטיפאס"} ←</a>`:""}${withActs&&!m.owner?editBtns(m):""}</article>`;
 }
 function renderMine(){
   const list=store.mine.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
@@ -687,6 +687,7 @@ function renderMine(){
   $("#mlist").innerHTML=(list.length?list.map(m=>mineCard(m).replace(/<\/article>$/,`<div class="acts">
       <label class="small" for="b-${m.id}">יתרה</label><input class="fld" id="b-${m.id}" type="number" inputmode="decimal" min="0" step="0.01" value="${m.bal}">
       <button class="btn lite" type="button" data-save="${m.id}">עדכון יתרה</button>
+      ${m.bal!==""&&Number(m.bal)>0?`<button class="btn lite" type="button" data-sub="${m.id}:10">−10</button><button class="btn lite" type="button" data-sub="${m.id}:50">−50</button><button class="btn lite" type="button" data-sub="${m.id}:100">−100</button><button class="btn lite" type="button" data-sub="${m.id}:all">נוצל במלואו</button>`:""}
       <button class="btn lite" type="button" data-edit="${m.id}">עריכה</button>
       <button class="btn del" type="button" data-del="${m.id}">מחיקה</button></div></article>`)).join("")
     :`<div class="empty">עוד אין כאן קופונים.<br>אפשר להוסיף שובר או תו שקנית, ואז הוא יופיע בחיפוש של החנות.</div>`)+sharedSections();
@@ -717,6 +718,8 @@ $("#m-cancel").addEventListener("click",resetForm);
 $("#m-name").addEventListener("input",()=>{if(/מולטיפ|multipass/i.test($("#m-name").value))$("#m-kind").value="multipass"});
 /* העתקה והצגת קוד, גם ברשימה וגם בחיפוש */
 document.addEventListener("click",e=>{
+  const mp=e.target.closest("[data-mpbal]");
+  if(mp){const m=findCoupon(mp.dataset.mpbal);if(m&&m.num){copyText(String(m.num).replace(/\s+/g,""));setTimeout(()=>toast("המספר הועתק. מדביקים באתר"),150);}}
   const c=e.target.closest("[data-copy]"),r=e.target.closest("[data-reveal]");
   if(c){const m=findCoupon(c.dataset.cid);if(m)copyText(c.dataset.copy==="code"?m.code:String(m.num).replace(/\s+/g,""));}
   if(r){const m=findCoupon(r.dataset.reveal);const b=r.closest("article").querySelector(`[data-code="${r.dataset.reveal}"]`);
@@ -733,6 +736,10 @@ function startEdit(id){
   if(location.hash.slice(1)!=="mine"){addEventListener("hashchange",()=>setTimeout(go,0),{once:true});location.hash="mine"}else go();
 }
 async function couponClick(e){
+  const q=e.target.closest("[data-sub]");
+  if(q){const [id,amt]=q.dataset.sub.split(":");const m=store.mine.find(x=>x.id===id);if(!m)return;
+    m.bal=amt==="all"?0:Math.max(0,Math.round((Number(m.bal)-Number(amt))*100)/100);
+    save();renderMine();toast(m.bal?"נשארו "+nf(m.bal)+" ₪":"הקופון נוצל");return;}
   const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
   if(ed)startEdit(ed.dataset.edit);
   if(s){const m=store.mine.find(x=>x.id===s.dataset.save);if(!m)return;const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();toast("היתרה עודכנה");}
