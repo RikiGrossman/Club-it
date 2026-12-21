@@ -14,7 +14,7 @@ internal static class Mapping
         new(category.Id, category.Name, category.IsEntertainment);
 
     public static BranchDto ToDto(this Branch branch) =>
-        new(branch.Id, branch.MerchantId, branch.Name, branch.City, branch.Address, branch.Latitude, branch.Longitude);
+        new(branch.Id, branch.MerchantId, branch.Name, branch.City, branch.Address, branch.Latitude, branch.Longitude, branch.MallId);
 
     public static MerchantDto ToDto(this Merchant merchant) =>
         new(

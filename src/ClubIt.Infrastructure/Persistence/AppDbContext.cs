@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Merchant> Merchants => Set<Merchant>();
     public DbSet<MerchantAlias> MerchantAliases => Set<MerchantAlias>();
     public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<Mall> Malls => Set<Mall>();
     public DbSet<Benefit> Benefits => Set<Benefit>();
     public DbSet<BenefitBranch> BenefitBranches => Set<BenefitBranch>();
     public DbSet<Household> Households => Set<Household>();

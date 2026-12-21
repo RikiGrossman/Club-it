@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using ClubIt.Application.Abstractions;
 using ClubIt.Application.Common;
 using ClubIt.Contracts.Benefits;
+using ClubIt.Contracts.Malls;
 using ClubIt.Contracts.Merchants;
 using ClubIt.Domain.Common;
 using ClubIt.Domain.Entities;
@@ -12,6 +13,7 @@ namespace ClubIt.Application.Services;
 public class BenefitService(IAppDbContext db, ICurrentUser currentUser, IClock clock)
 {
     public const int TitleMaxLength = 200;
+    public const int TermsMaxLength = 2000;
 
     /// <summary>
     /// Valid benefits of merchants matching <paramref name="query"/> (name or alias), from the
@@ -53,6 +55,40 @@ public class BenefitService(IAppDbContext db, ICurrentUser currentUser, IClock c
         }
 
         return await ToDtosAsync(benefits, cancellationToken);
+    }
+
+    /// <summary>
+    /// Valid benefits of the household's clubs, grouped by the branches of a mall. Branches without
+    /// a benefit are left out.
+    /// </summary>
+    public async Task<IReadOnlyList<MallBranchBenefitsDto>> GetForMallAsync(int mallId, CancellationToken cancellationToken = default)
+    {
+        var branches = await db.Branches.AsNoTracking()
+            .Include(b => b.Merchant)
+            .Where(b => b.MallId == mallId)
+            .OrderBy(b => b.Merchant!.Name).ThenBy(b => b.Name)
+            .ToListAsync(cancellationToken);
+        if (branches.Count == 0)
+        {
+            return [];
+        }
+
+        var merchantIds = branches.Select(b => b.MerchantId).Distinct().ToList();
+        var benefits = await ToDtosAsync(AvailableBenefits().Where(b => merchantIds.Contains(b.MerchantId)), cancellationToken);
+
+        var result = new List<MallBranchBenefitsDto>();
+        foreach (var branch in branches)
+        {
+            var matching = benefits
+                .Where(b => b.MerchantId == branch.MerchantId && (b.AllBranches || b.Branches.Any(bb => bb.Id == branch.Id)))
+                .ToList();
+            if (matching.Count > 0)
+            {
+                result.Add(new MallBranchBenefitsDto(branch.ToDto(), branch.Merchant!.Name, matching));
+            }
+        }
+
+        return result;
     }
 
     public async Task<BenefitDto> GetAsync(int id, CancellationToken cancellationToken = default)
@@ -153,11 +189,14 @@ public class BenefitService(IAppDbContext db, ICurrentUser currentUser, IClock c
             .OrderBy(bb => bb.Branch!.City).ThenBy(bb => bb.Branch!.Name)
             .Select(bb => new BranchDto(
                 bb.Branch!.Id, bb.Branch.MerchantId, bb.Branch.Name, bb.Branch.City,
-                bb.Branch.Address, bb.Branch.Latitude, bb.Branch.Longitude))
+                bb.Branch.Address, bb.Branch.Latitude, bb.Branch.Longitude, bb.Branch.MallId))
             .ToList(),
         b.RedeemUrl,
         b.Notes,
-        b.HouseholdId == householdId);
+        b.HouseholdId == householdId,
+        b.Terms,
+        b.TermsUrl,
+        b.UpdatedAtUtc);
 
     private async Task<Benefit> LoadEditableAsync(int id, CancellationToken cancellationToken)
     {
@@ -188,6 +227,8 @@ public class BenefitService(IAppDbContext db, ICurrentUser currentUser, IClock c
         benefit.AllBranches = request.AllBranches;
         benefit.RedeemUrl = NullIfEmpty(request.RedeemUrl);
         benefit.Notes = NullIfEmpty(request.Notes);
+        benefit.Terms = NullIfEmpty(request.Terms);
+        benefit.TermsUrl = NullIfEmpty(request.TermsUrl);
         benefit.UpdatedAtUtc = now;
 
         var branchIds = request.AllBranches ? [] : (request.BranchIds ?? []).ToHashSet();
@@ -243,6 +284,17 @@ public class BenefitService(IAppDbContext db, ICurrentUser currentUser, IClock c
             !Uri.TryCreate(request.RedeemUrl.Trim(), UriKind.Absolute, out _))
         {
             errors.Add(nameof(request.RedeemUrl), "קישור המימוש אינו כתובת תקינה.");
+        }
+
+        if (request.Terms is { Length: > TermsMaxLength })
+        {
+            errors.Add(nameof(request.Terms), $"התנאים ארוכים מ-{TermsMaxLength} תווים.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.TermsUrl) &&
+            !Uri.TryCreate(request.TermsUrl.Trim(), UriKind.Absolute, out _))
+        {
+            errors.Add(nameof(request.TermsUrl), "קישור התנאים אינו כתובת תקינה.");
         }
 
         if (!await db.Clubs.AnyAsync(c => c.Id == request.ClubId, cancellationToken))
@@ -301,11 +353,14 @@ public class BenefitService(IAppDbContext db, ICurrentUser currentUser, IClock c
         List<BranchDto> Branches,
         string? RedeemUrl,
         string? Notes,
-        bool CanEdit)
+        bool CanEdit,
+        string? Terms,
+        string? TermsUrl,
+        DateTime UpdatedAtUtc)
     {
         public BenefitDto ToDto() => new(
             Id, ClubId, ClubName, ClubLogoUrl, MerchantId, MerchantName, CategoryId, CategoryName, IsEntertainment,
             Title, Description, (Contracts.BenefitType)BenefitType, Value, ValidFrom, ValidUntil, AllBranches,
-            Branches, RedeemUrl, Notes, CanEdit);
+            Branches, RedeemUrl, Notes, CanEdit, Terms, TermsUrl, UpdatedAtUtc);
     }
 }

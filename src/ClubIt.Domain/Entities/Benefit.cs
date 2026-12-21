@@ -35,6 +35,12 @@ public class Benefit
     public string? RedeemUrl { get; set; }
     public string? Notes { get; set; }
 
+    /// <summary>The conditions of the benefit (minimum purchase, days, not combinable...), when known.</summary>
+    public string? Terms { get; set; }
+
+    /// <summary>Link to the club's official terms for the benefit.</summary>
+    public string? TermsUrl { get; set; }
+
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 
