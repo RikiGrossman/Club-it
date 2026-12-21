@@ -102,6 +102,10 @@ h2{font-size:22px;margin:18px 0 6px}
 .mini{height:32px;border:1.5px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer}
 #toast{position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:50}
 #toast[hidden]{display:none}
+#dlg{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}#dlg[hidden]{display:none}
+#dlg .box{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;max-width:360px;width:100%}
+#dlg p{margin:0 0 16px;font-size:16px;font-weight:600;line-height:1.4}
+#dlg .row2{display:flex;gap:8px}#dlg .row2 .btn{flex:1}
 .form .pick{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;margin:12px 0 2px}
 .form .pick[hidden]{display:none}
 .pick input{width:20px;height:20px;accent-color:var(--acc)}
@@ -194,6 +198,7 @@ h2{font-size:22px;margin:18px 0 6px}
     </details>
   </section>
   <div id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="dlg" role="alertdialog" aria-modal="true" hidden><div class="box"><p id="dlg-msg"></p><div class="row2"><button class="btn" type="button" id="dlg-ok">אישור</button><button class="btn lite" type="button" id="dlg-no">ביטול</button></div></div></div>
 
   <section class="view" id="v-clubs" hidden>
     <h2>המועדונים שלי</h2>
@@ -544,7 +549,7 @@ function render(){
   $("#sub").textContent=clubs.length?"הטבות מ"+(clubs.length>1?clubs.slice(0,-1).join(", ")+" ו"+clubs.at(-1):clubs[0])+", במקום אחד":"אין מועדון פעיל. אפשר להדליק אחד במועדונים שלי";
   $("#cnt").textContent=q?(r.length?`${cnt(r.length)} ל"${$("#q").value.trim()}"`:""):cnt(r.length);
   const mine=q?mineMatch(q):[];
-  $("#res").innerHTML=(mine.length?`<p class="sec">מהקופונים שלך</p>${mine.map(mineCard).join("")}<p class="sec">הטבות מהמועדונים</p>`:"")+(r.length?r.map(card).join(""):`<div class="empty">לא מצאתי הטבה ל"${esc($("#q").value.trim())}" במועדונים שבחרת.<br>כדאי לנסות שם אחר של החנות, או לבדוק אם כל המועדונים דלוקים.</div>`);
+  $("#res").innerHTML=(mine.length?`<p class="sec">מהקופונים שלך</p>${mine.map(m=>mineCard(m,true)).join("")}<p class="sec">הטבות מהמועדונים</p>`:"")+(r.length?r.map(card).join(""):`<div class="empty">לא מצאתי הטבה ל"${esc($("#q").value.trim())}" במועדונים שבחרת.<br>כדאי לנסות שם אחר של החנות, או לבדוק אם כל המועדונים דלוקים.</div>`);
 }
 /* ===== הקופונים שלי ===== */
 const today=()=>new Date().toISOString().slice(0,10);
@@ -561,13 +566,24 @@ const MP_BAL="https://multipass.co.il/GetBalance";
 const isMP=m=>m.kind==="multipass"||/מולטיפ|multipass/i.test(m.name||"");
 const cleanNum=v=>String(v||"").trim().replace(/\s+/g," ");
 const fmtNum=v=>/^[\d\s-]+$/.test(v)&&v.replace(/\D/g,"").length>6?v.replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 "):v;
+/* חלון אישור בתוך הדף (confirm/alert של הדפדפן לא תמיד נפתחים בתוך האפליקציה) */
+function ask(msg,okText,single){
+  return new Promise(res=>{
+    const d=$("#dlg"),ok=$("#dlg-ok"),no=$("#dlg-no");
+    $("#dlg-msg").textContent=msg;ok.textContent=okText||"אישור";no.hidden=!!single;d.hidden=false;ok.focus();
+    const done=v=>{d.hidden=true;ok.onclick=no.onclick=null;d.onclick=null;res(v)};
+    ok.onclick=()=>done(true);no.onclick=()=>done(false);d.onclick=e=>{if(e.target===d)done(false)};
+  });
+}
+const tell=msg=>ask(msg,"הבנתי",true);
 function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,1800);}
 function copyText(t){
   const fallback=()=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();
     let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();toast(ok?"הועתק":"לא הצלחתי להעתיק. אפשר ללחוץ לחיצה ארוכה על המספר");};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast("הועתק"),fallback);else fallback();
 }
-function mineCard(m){
+const editBtns=m=>`<div class="acts"><button class="btn lite" type="button" data-edit="${m.id}">עריכה</button><button class="btn del" type="button" data-del="${m.id}">מחיקה</button></div>`;
+function mineCard(m,withActs){
   const st=(m.stores||[]).join(", ");
   const used=m.bal!==""&&Number(m.bal)<=0;
   const tag=expired(m)?`<span class="tag t-old">פג תוקף</span>`:used?`<span class="tag t-old">נוצל</span>`:`<span class="tag t-mine">${m.owner?"של "+esc(m.owner):"שלי"}</span>`;
@@ -580,7 +596,7 @@ function mineCard(m){
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
   </div><div class="bal">${m.bal===""?"":nf(m.bal)+" ₪"}<small>${m.bal===""?"":"יתרה"}</small></div>
   ${safeLink(m.link)?`<a class="go" href="${esc(m.link)}" target="_blank" rel="noopener">למימוש הקופון ←</a>`:""}
-  ${isMP(m)?`<a class="go" href="${MP_BAL}" target="_blank" rel="noopener">בדיקת יתרה באתר מולטיפאס ←</a>`:""}</article>`;
+  ${isMP(m)?`<a class="go" href="${MP_BAL}" target="_blank" rel="noopener">בדיקת יתרה באתר מולטיפאס ←</a>`:""}${withActs&&!m.owner?editBtns(m):""}</article>`;
 }
 function renderMine(){
   const list=store.mine.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
@@ -604,7 +620,7 @@ $("#addform").addEventListener("submit",e=>{
   const name=$("#m-name").value.trim();if(!name)return;
   let link=$("#m-link").value.trim();
   if(link&&!/^[a-z][a-z0-9+.-]*:/i.test(link))link="https://"+link;
-  if(link&&!safeLink(link)){alert("הקישור לא נראה תקין. אפשר להשאיר אותו ריק.");return;}
+  if(link&&!safeLink(link)){tell("הקישור לא נראה תקין. אפשר להשאיר אותו ריק.");return;}
   const data={name,
     stores:$("#m-stores").value.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean),
     bal:$("#m-bal").value===""?"":Math.max(0,Number($("#m-bal").value)),
@@ -625,17 +641,29 @@ document.addEventListener("click",e=>{
   if(r){const m=findCoupon(r.dataset.reveal);const b=r.closest("article").querySelector(`[data-code="${r.dataset.reveal}"]`);
     if(m&&b){const hid=b.textContent==="•••";b.textContent=hid?m.code:"•••";r.textContent=hid?"הסתרה":"הצגה";}}
 });
-$("#mlist").addEventListener("click",e=>{
-  const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
-  if(ed){const m=store.mine.find(x=>x.id===ed.dataset.edit);
+function startEdit(id){
+  const m=store.mine.find(x=>x.id===id);if(!m)return;
+  const go=()=>{
     $("#m-id").value=m.id;$("#m-name").value=m.name;$("#m-bal").value=m.bal;$("#m-stores").value=(m.stores||[]).join(", ");
     $("#m-link").value=m.link||"";$("#m-exp").value=m.exp||"";$("#m-note").value=m.note||"";
     $("#m-kind").value=isMP(m)?"multipass":"";$("#m-num").value=m.num||"";$("#m-code").value=m.code||"";$("#m-share").checked=m.shared!==false;
     $("#formtitle").textContent="עריכת "+m.name;$("#m-cancel").hidden=false;$("#addbox").open=true;
-    $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();}
-  if(s){const m=store.mine.find(x=>x.id===s.dataset.save);const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();}
-  if(d){const m=store.mine.find(x=>x.id===d.dataset.del);if(confirm(`למחוק את "${m.name}"?`)){store.mine=store.mine.filter(x=>x!==m);save();renderMine();}}
-});
+    $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();};
+  if(location.hash.slice(1)!=="mine"){addEventListener("hashchange",()=>setTimeout(go,0),{once:true});location.hash="mine"}else go();
+}
+async function couponClick(e){
+  const s=e.target.closest("[data-save]"),d=e.target.closest("[data-del]"),ed=e.target.closest("[data-edit]");
+  if(ed)startEdit(ed.dataset.edit);
+  if(s){const m=store.mine.find(x=>x.id===s.dataset.save);if(!m)return;const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();toast("היתרה עודכנה");}
+  if(d){const m=store.mine.find(x=>x.id===d.dataset.del);if(!m)return;
+    if(await ask(`למחוק את "${m.name}"?`,"מחיקה")){
+      store.mine=store.mine.filter(x=>x.id!==m.id);
+      if($("#m-id").value===m.id)resetForm();
+      save();toast("הקופון נמחק");
+      if(location.hash.slice(1)==="mine")renderMine();else render();}}
+}
+$("#mlist").addEventListener("click",couponClick);
+$("#res").addEventListener("click",couponClick);
 
 function renderFun(){
   const on=DATA.filter(b=>isOn(b.club)&&(b.cat.startsWith("fun")||b.cat==="spa"));
@@ -676,12 +704,12 @@ const b64e=t=>btoa(unescape(encodeURIComponent(t)));
 const b64d=t=>decodeURIComponent(escape(atob(t)));
 function backupText(){return "CLUBIT1:"+b64e(JSON.stringify({v:1,at:today(),mine:store.mine,on:store.on}));}
 if(NATIVE&&NATIVE.share)$("#bk-share").hidden=false;
-$("#bk-copy").addEventListener("click",()=>{if(!store.mine.length&&!confirm("אין עדיין קופונים. להעתיק גיבוי רק של בחירת המועדונים?"))return;copyText(backupText())});
+$("#bk-copy").addEventListener("click",async()=>{if(!store.mine.length&&!(await ask("אין עדיין קופונים. להעתיק גיבוי רק של בחירת המועדונים?","העתקה")))return;copyText(backupText())});
 $("#bk-share").addEventListener("click",()=>{try{NATIVE.share(backupText())}catch(e){toast("לא הצלחתי לפתוח שליחה")}});
 $("#bk-restore").addEventListener("click",()=>{
   const raw=$("#bk-text").value.replace(/\s+/g,"");
   let d;try{if(!raw.startsWith("CLUBIT1:"))throw 0;d=JSON.parse(b64d(raw.slice(8)));if(!Array.isArray(d.mine))throw 0;}
-  catch(e){alert("זה לא נראה כמו גיבוי של Club it. צריך להדביק את כל הטקסט, מ-CLUBIT1 ועד הסוף.");return;}
+  catch(e){tell("זה לא נראה כמו גיבוי של Club it. צריך להדביק את כל הטקסט, מ-CLUBIT1 ועד הסוף.");return;}
   const str=v=>typeof v==="string"?v:"";
   const have=new Set(store.mine.map(m=>m.id));
   let added=0;
@@ -779,7 +807,7 @@ async function shStart(kind){
   shBusy=false;shRefresh();
 }
 async function shLeave(){
-  if(!confirm("לצאת מהקבוצה? הקופונים שלך יימחקו מהשרת ולא יופיעו אצל האחרים. הקופונים שבטלפון שלך נשארים."))return;
+  if(!(await ask("לצאת מהקבוצה? הקופונים שלך יימחקו מהשרת ולא יופיעו אצל האחרים. הקופונים שבטלפון שלך נשארים.","יציאה")))return;
   const s=store.share;if(!s||shBusy)return;shBusy=true;
   try{await shareCall("DELETE","/api/share",null,s.token)}catch(e){if(e.status!==401){shBusy=false;toast(e.msg);return}}
   store.share=null;save(true);shBusy=false;toast("יצאת מהקבוצה");shRefresh();
@@ -789,7 +817,7 @@ function sharedSections(){
   const out=s.others.map(o=>{
     const list=o.coupons.slice().sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
     return `<p class="who">הקופונים של ${esc(o.name)} <small>${list.length?(list.length===1?"קופון אחד":list.length+" קופונים"):""}</small></p>`+
-      (list.length?list.map(mineCard).join(""):`<div class="empty">${esc(o.name)} עוד לא שיתף קופונים.</div>`);
+      (list.length?list.map(m=>mineCard(m)).join(""):`<div class="empty">${esc(o.name)} עוד לא שיתף קופונים.</div>`);
   });
   return out.join("");
 }
