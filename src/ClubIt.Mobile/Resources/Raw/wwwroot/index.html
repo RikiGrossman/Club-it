@@ -727,9 +727,9 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("click",e=>{
   const mp=e.target.closest("[data-mpbal]");
-  if(mp){const m=findCoupon(mp.dataset.mpbal);if(m&&m.num){copyText(String(m.num).replace(/\s+/g,""));setTimeout(()=>toast("המספר הועתק. מדביקים באתר"),150);}}
+  if(mp){const m=findCoupon(mp.dataset.mpbal);if(m&&m.num){copyText(String(m.num).replace(/\D/g,""));setTimeout(()=>toast("המספר הועתק. מדביקים באתר"),150);}}
   const c=e.target.closest("[data-copy]"),r=e.target.closest("[data-reveal]");
-  if(c){const m=findCoupon(c.dataset.cid);if(m)copyText(c.dataset.copy==="code"?m.code:String(m.num).replace(/\s+/g,""));}
+  if(c){const m=findCoupon(c.dataset.cid);if(m)copyText(c.dataset.copy==="code"?m.code:String(m.num).replace(isMP(m)?/\D/g:/\s+/g,""));}
   if(r){const m=findCoupon(r.dataset.reveal);const b=r.closest("article").querySelector(`[data-code="${r.dataset.reveal}"]`);
     if(m&&b){const hid=b.textContent==="•••";b.textContent=hid?m.code:"•••";r.textContent=hid?"הסתרה":"הצגה";}}
 });
