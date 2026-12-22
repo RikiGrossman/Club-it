@@ -134,6 +134,23 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
+    public async Task Seeded_extra_chains_appear_in_the_malls_stores()
+    {
+        var anonymous = AnonymousClient();
+        var malls = await GetAsync<List<MallDto>>(anonymous, "/api/malls");
+
+        // Chains that were not in the catalog are added by MallSeeder with their branches and aliases.
+        var withMcDonalds = new List<MallStoresDto>();
+        foreach (var mall in malls)
+        {
+            withMcDonalds.Add(await GetAsync<MallStoresDto>(anonymous, $"/api/malls/{mall.Id}/stores"));
+        }
+
+        Assert.Contains(withMcDonalds, m => m.Stores.Any(s => s.Name == "מקדונלד'ס" && s.Aliases.Contains("McDonald's")));
+        Assert.Contains(withMcDonalds, m => m.Stores.Any(s => s.Name == "סטימצקי"));
+    }
+
+    [Fact]
     public async Task Mall_list_nearby_and_stores_are_public_but_benefits_need_an_account()
     {
         var anonymous = AnonymousClient();
