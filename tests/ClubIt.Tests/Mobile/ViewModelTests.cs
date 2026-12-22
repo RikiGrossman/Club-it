@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using ClubIt.Mobile.Core.Services;
 using ClubIt.Mobile.Core.ViewModels;
@@ -183,10 +184,15 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         var api = await SignedInApiAsync();
         await api.UpdateHouseholdClubsAsync([Max]);
 
-        var (admin, _) = await RegisterAsync();
-        var created = await admin.PostAsJsonAsync("/api/malls",
-            new ClubIt.Contracts.Malls.CreateMallRequest($"קניון {Guid.NewGuid():N}", null, null, 31.5, 34.9, 300), Json);
-        var mall = (await created.Content.ReadFromJsonAsync<ClubIt.Contracts.Malls.MallDto>(Json))!;
+        // Malls cannot be created through the API, so the test puts one straight into the database.
+        ClubIt.Domain.Entities.Mall mall;
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClubIt.Infrastructure.Persistence.AppDbContext>();
+            mall = new ClubIt.Domain.Entities.Mall { Name = $"קניון {Guid.NewGuid():N}", Latitude = 31.5, Longitude = 34.9, RadiusMeters = 300 };
+            db.Malls.Add(mall);
+            await db.SaveChangesAsync();
+        }
         await api.CreateBranchAsync(Shufersal, new ClubIt.Contracts.Merchants.CreateBranchRequest("סניף הקניון", null, null, null, null, mall.Id));
         await api.CreateBenefitAsync(NewBenefit(Max, Shufersal));
 
