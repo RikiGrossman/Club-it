@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClubIt.Mobile.Core.ViewModels;assembly=ClubIt.Mobile.Core"
+             x:Class="ClubIt.Mobile.Pages.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             Title="{Binding Title}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,48" Spacing="12" MaximumWidthRequest="480">
+
+            <Label Text="Club it" FontSize="36" FontAttributes="Bold" HorizontalOptions="Center"
+                   TextColor="{StaticResource Primary}" />
+            <Label Text="כל ההטבות שלכם במקום אחד" HorizontalOptions="Center" Style="{StaticResource Caption}" />
+
+            <Label Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,24,0,0" />
+
+            <Label Text="אימייל" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="name@example.com"
+                   FlowDirection="LeftToRight" HorizontalTextAlignment="End" />
+
+            <!-- Password reset: request a code by email, then enter it with a new password -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsResetMode}">
+                <Label Text="נשלח קוד לאימייל שלמעלה, ואיתו מגדירים סיסמה חדשה." Style="{StaticResource Caption}" />
+                <Button Text="שלחו לי קוד במייל" Command="{Binding SendResetCodeCommand}" IsEnabled="{Binding IsNotBusy}" />
+
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding ResetCodeSent}">
+                    <Label Text="הקוד מהמייל" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding ResetCode}" Keyboard="Numeric" Placeholder="6 ספרות"
+                           FlowDirection="LeftToRight" HorizontalTextAlignment="End" />
+
+                    <Label Text="סיסמה חדשה" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding NewPassword}" IsPassword="True" Placeholder="לפחות 8 תווים, כולל ספרה"
+                           ReturnCommand="{Binding ConfirmResetCommand}" />
+
+                    <Button Text="שמירת סיסמה חדשה" Command="{Binding ConfirmResetCommand}" IsEnabled="{Binding IsNotBusy}" />
+                </VerticalStackLayout>
+
+                <Button Text="חזרה להתחברות" Command="{Binding BackToLoginCommand}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout>
+
+            <Label Text="{Binding InfoMessage}" IsVisible="{Binding HasInfo}" Style="{StaticResource Caption}" />
+
+            <!-- Login and registration -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsNotResetMode}">
+            <Label Text="סיסמה" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Password}" IsPassword="True" Placeholder="לפחות 8 תווים, כולל ספרה"
+                   ReturnCommand="{Binding SubmitCommand}" />
+
+            <!-- Registration only -->
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsRegisterMode}">
+                <Label Text="שם להצגה" Style="{StaticResource FieldLabel}" />
+                <Entry Text="{Binding DisplayName}" Placeholder="איך לקרוא לכם?" />
+
+                <HorizontalStackLayout Spacing="8">
+                    <CheckBox IsChecked="{Binding AcceptedTerms}" VerticalOptions="Center" />
+                    <Label Text="קראתי ואני מאשר/ת את תנאי השימוש ומדיניות הפרטיות" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <Button Text="קריאת תנאי השימוש ומדיניות הפרטיות" Command="{Binding OpenTermsCommand}"
+                        BackgroundColor="Transparent" TextColor="{StaticResource Primary}" FontSize="14" />
+
+                <HorizontalStackLayout Spacing="8">
+                    <CheckBox IsChecked="{Binding JoinExistingHousehold}" VerticalOptions="Center" />
+                    <Label Text="להצטרף למשק בית קיים (קיבלתי קוד מבן/בת הזוג)" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <VerticalStackLayout Spacing="6" IsVisible="{Binding JoinExistingHousehold, Converter={StaticResource InvertedBool}}">
+                    <Label Text="שם משק הבית" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding HouseholdName}" Placeholder="למשל: משפחת כהן" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6" IsVisible="{Binding JoinExistingHousehold}">
+                    <Label Text="קוד הצטרפות" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding InviteCode}" Placeholder="8 תווים" FlowDirection="LeftToRight"
+                           HorizontalTextAlignment="End" Keyboard="Text" />
+                    <Label Text="הקוד מופיע במסך ההגדרות של בן/בת הזוג." Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Server address: opened automatically when none is configured -->
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding ShowServerSettings}">
+                <Label Text="כתובת השרת" Style="{StaticResource FieldLabel}" />
+                <Entry Text="{Binding ServerAddressText}" Placeholder="clubit-api.onrender.com" Keyboard="Url"
+                       FlowDirection="LeftToRight" HorizontalTextAlignment="End" />
+                <Label Text="הכתובת שקיבלתם כשהשרת הוקם." Style="{StaticResource Caption}" />
+            </VerticalStackLayout>
+
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="מתחברים לשרת... בפעם הראשונה אחרי הפסקה זה יכול לקחת עד דקה."
+                   IsVisible="{Binding IsBusy}" Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding IsNotResetMode}">
+            <Button Text="{Binding SubmitText}" Command="{Binding SubmitCommand}" IsEnabled="{Binding IsNotBusy}" Margin="0,12,0,0" />
+            <!-- Sign in with Google: only where the phone and this build support it -->
+            <Button Text="המשך עם Google" Command="{Binding GoogleCommand}" IsVisible="{Binding GoogleAvailable}"
+                    IsEnabled="{Binding IsNotBusy}" Style="{StaticResource SecondaryButton}" />
+            <Label Text="משתמשים חדשים: ממלאים קודם שם משק בית או קוד הצטרפות (בהרשמה), ואז לוחצים על Google."
+                   IsVisible="{Binding ShowGoogleRegisterHint}" Style="{StaticResource Caption}" />
+            <Button Text="שכחתי סיסמה" Command="{Binding ShowForgotPasswordCommand}" IsVisible="{Binding CanForgotPassword}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource Primary}" FontSize="14" />
+            <Button Text="{Binding ToggleModeText}" Command="{Binding ToggleModeCommand}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout>
+            <Button Text="תנאי שימוש ומדיניות פרטיות" Command="{Binding OpenTermsCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource Gray500}" FontSize="13" />
+            <Button Text="הגדרות שרת" Command="{Binding ToggleServerSettingsCommand}"
+                    BackgroundColor="Transparent" TextColor="{StaticResource Gray500}" FontSize="13" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

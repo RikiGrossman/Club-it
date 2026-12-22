@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClubIt.Api\ClubIt.Api.csproj" />
+    <ProjectReference Include="..\..\src\ClubIt.Mobile.Core\ClubIt.Mobile.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,85 @@
+name: Android app
+
+# Builds an installable APK and publishes it as the "android-latest" release,
+# so it can be downloaded straight to a phone.
+# The regular Club it app is the WebView one (android-app.yml, release "app-latest"). This MAUI build is an
+# experiment, so it only runs when started by hand (Actions -> Android app -> Run workflow).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Optional, set under Settings -> Secrets and variables -> Actions.
+      # CLUBIT_API_URL (variable): default server address baked into the app.
+      # SIGNING_PASSPHRASE (secret) opens the encrypted key in android/signing, so new versions install over
+      # old ones. ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS, if set, are used instead.
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Signing arguments
+        id: signing
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clubit.keystore"
+            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/clubit.keystore -p:AndroidSigningKeyAlias=${{ secrets.ANDROID_KEY_ALIAS }} -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            .github/scripts/signing-key.sh android/signing/clubit.keystore.enc clubit
+            if grep -q '^SIGNING_KEYSTORE=' "$GITHUB_ENV"; then
+              echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/release.keystore -p:AndroidSigningKeyAlias=clubit -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SIGNING_PASSPHRASE }}
+        run: >
+          dotnet publish src/ClubIt.Mobile/ClubIt.Mobile.csproj
+          -f net10.0-android -c Release -o out
+          -p:AndroidPackageFormat=apk
+          -p:ApplicationVersion=${{ github.run_number }}
+          -p:ApplicationDisplayVersion=1.0.${{ github.run_number }}
+          "-p:ClubItApiUrl=${{ vars.CLUBIT_API_URL }}"
+          "-p:GoogleWebClientId=${{ vars.GOOGLE_WEB_CLIENT_ID }}"
+          ${{ steps.signing.outputs.args }}
+
+      - name: Collect APK
+        run: cp "$(ls out/*-Signed.apk | head -n 1)" ClubIt.apk
+
+      # The installed app reads this to offer an in-app update (src/ClubIt.Mobile/Services/AppUpdater.cs).
+      - name: Version file
+        run: echo '{"versionCode":${{ github.run_number }},"versionName":"1.0.${{ github.run_number }}"}' > version.json
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest ClubIt.apk version.json \
+            --target "${{ github.sha }}" \
+            --title "Club it לאנדרואיד (גרסה 1.0.${{ github.run_number }})" \
+            --notes "להתקנה: פתחו את הדף הזה בטלפון, הורידו את ClubIt.apk ופתחו אותו. בפעם הראשונה אנדרואיד יבקש לאשר התקנה ממקור לא ידוע. מגרסה זו והלאה האפליקציה מציעה עדכון בעצמה."
