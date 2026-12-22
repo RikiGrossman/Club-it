@@ -316,43 +316,64 @@ h2{font-size:22px;margin:18px 0 6px}
   Object.defineProperty(window.ClubItNative,"bridge",{get:()=>bridge});
 
   /* The wallet (coupons, club picks, sharing group) lives with the account on the server.
-     localStorage is only a cache of it, so the page opens at once and works offline. */
-  const KEY="clubit",DIRTY="clubit_dirty",USER="clubit_user";
-  let lastPushed="",timer=0,pushing=false;
+     localStorage is only a cache of it, so the page opens at once and works offline.
+     Only a change made on this phone is uploaded; otherwise the server's copy wins. */
+  const KEY="clubit",DIRTY="clubit_dirty",USER="clubit_user",REV="clubit_rev";
+  let timer=0,pushing=false;
   const walletOf=()=>{
     let s={};try{s=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
     if(s.share){s.share=Object.assign({},s.share);delete s.share.others;delete s.share.at}
     return JSON.stringify(s);
   };
   async function push(){
-    if(!bridge||pushing)return;
-    const data=walletOf();if(data===lastPushed&&!localStorage.getItem(DIRTY))return;
+    if(!bridge||pushing||!localStorage.getItem(DIRTY))return;
+    const data=walletOf();
     pushing=true;
     const r=await call("wallet-put",{data});
     pushing=false;
-    if(r.ok){lastPushed=data;if(walletOf()===data)localStorage.removeItem(DIRTY);else schedule()}
+    if(r.ok){if(walletOf()===data)localStorage.removeItem(DIRTY);else schedule()}
   }
   const schedule=()=>{clearTimeout(timer);timer=setTimeout(push,1500)};
-  window.__walletChanged=()=>{try{localStorage.setItem(DIRTY,"1")}catch(e){}schedule()};
+  window.__walletChanged=()=>{try{localStorage.setItem(DIRTY,"1");localStorage.setItem(REV,Date.now()+"-"+Math.random())}catch(e){}schedule()};
+
+  /* The server's wallet, keeping what only this phone holds: the others' shared coupons and the chosen category. */
+  const merged=data=>{
+    let next,old={};
+    try{next=JSON.parse(data)}catch(e){return null}
+    try{old=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+    if(next.share&&old.share&&next.share.token===old.share.token){next.share.others=old.share.others;next.share.at=old.share.at}
+    if(old.cat)next.cat=old.cat;
+    return JSON.stringify(next);
+  };
+  /* Reads the wallet from the server. Resolves to true if the cache on this phone was replaced. */
+  async function pull(){
+    if(!bridge)return false;
+    const rev=localStorage.getItem(REV);
+    const r=await call("wallet-get");
+    if(!r||!r.ok)return false;
+    let replaced=false;
+    if(localStorage.getItem(USER)!==r.userId){
+      /* A different account on this phone: its cache must not leak into this one. */
+      localStorage.removeItem(KEY);localStorage.removeItem(DIRTY);localStorage.setItem(USER,r.userId);
+      replaced=true;
+    }
+    if(localStorage.getItem(DIRTY)){push();return replaced}   /* offline edits win, then they go up */
+    if(!replaced&&localStorage.getItem(REV)!==rev)return false;   /* changed here while the server was answering */
+    if(r.data){
+      const next=merged(r.data);
+      if(next&&next!==localStorage.getItem(KEY)){localStorage.setItem(KEY,next);return true}
+    }else if(localStorage.getItem(KEY)){localStorage.setItem(DIRTY,"1");push()}  /* first time: upload what is here */
+    return replaced;
+  }
+  window.__pullWallet=pull;
 
   window.__bootWallet=async()=>{
     bridge=await waitBridge();
     if(!bridge)return;
     /* Never hold the page for a sleeping free server: after 1.5 seconds open with what is cached and sync in the background. */
-    const first=await Promise.race([call("wallet-get"),new Promise(r=>setTimeout(()=>r(null),1500))]);
-    const adopt=r=>{
-      if(!r||!r.ok)return false;
-      if(localStorage.getItem(USER)!==r.userId){
-        /* A different account on this phone: its cache must not leak into this one. */
-        localStorage.removeItem(KEY);localStorage.removeItem(DIRTY);localStorage.setItem(USER,r.userId);
-      }
-      if(localStorage.getItem(DIRTY)){push();return false}   /* offline edits win, then they go up */
-      if(r.data&&r.data!==localStorage.getItem(KEY)){localStorage.setItem(KEY,r.data);return true}
-      if(!r.data&&localStorage.getItem(KEY)){localStorage.setItem(DIRTY,"1");push()}  /* first time: upload what is here */
-      return false;
-    };
-    if(first){adopt(first);return}
-    call("wallet-get").then(r=>{if(adopt(r)&&!sessionStorage.getItem("clubit_reloaded")){sessionStorage.setItem("clubit_reloaded","1");location.reload()}});
+    const first=pull();
+    const inTime=await Promise.race([first.then(()=>true),new Promise(r=>setTimeout(()=>r(false),1500))]);
+    if(!inTime)first.then(()=>{if(window.__walletPulled)window.__walletPulled()});
   };
 })();
 </script>
@@ -607,10 +628,20 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s).toLowerCase().replace(/[֑-ׇ]/g,"").replace(/[׳'"״`.\-&]/g,"").replace(/ך/g,"כ").replace(/ם/g,"מ").replace(/ן/g,"נ").replace(/ף/g,"פ").replace(/ץ/g,"צ").replace(/\s+/g," ").trim();
 const cnt=n=>n===1?"הטבה אחת":n+" הטבות";
 const nf=n=>Number(n).toLocaleString("he-IL",{maximumFractionDigits:1});
-let store={};try{store=JSON.parse(localStorage.getItem("clubit")||"{}")}catch(e){}
-const save=(noSync)=>{try{localStorage.setItem("clubit",JSON.stringify(store))}catch(e){}if(window.__walletChanged)window.__walletChanged();if(!noSync)shPushSoon();};
-store.on=store.on||{};
-store.mine=Array.isArray(store.mine)?store.mine:[];
+let store={};
+/* The cache is shared: by every tab's screen, and by the reading from the server. Read it again before changing it. */
+const fresh=()=>{
+  try{store=JSON.parse(localStorage.getItem("clubit")||"{}")}catch(e){}
+  store.on=store.on||{};
+  store.mine=Array.isArray(store.mine)?store.mine:[];
+  /* The others' coupons are not part of the server's wallet; they arrive with the sharing sync. */
+  if(store.share&&!Array.isArray(store.share.others))store.share.others=[];
+};
+fresh();
+/* cache: keep on this phone only. saveWallet: also upload. save: the coupons changed, so update the sharing group too. */
+const cache=()=>{try{localStorage.setItem("clubit",JSON.stringify(store))}catch(e){}};
+const saveWallet=()=>{cache();if(window.__walletChanged)window.__walletChanged();};
+const save=()=>{saveWallet();shPushSoon();};
 const isOn=c=>store.on[c]!==false;
 let cat=store.cat||"all",fcat="all";
 
@@ -725,6 +756,7 @@ $("#addform").addEventListener("submit",e=>{
     kind:$("#m-kind").value,num:cleanNum($("#m-num").value),code:cleanNum($("#m-code").value),
     shared:$("#m-share").checked};
   const id=$("#m-id").value;
+  fresh();
   const old=id&&store.mine.find(x=>x.id===id);
   if(old)Object.assign(old,data);else store.mine.push({id:Date.now().toString(36),...data});
   save();resetForm();renderMine();
@@ -757,6 +789,7 @@ function startEdit(id){
   if(location.hash.slice(1)!=="mine"){addEventListener("hashchange",()=>setTimeout(go,0),{once:true});location.hash="mine"}else go();
 }
 async function couponClick(e){
+  fresh();
   const q=e.target.closest("[data-sub]");
   if(q){const [id,amt]=q.dataset.sub.split(":");const m=store.mine.find(x=>x.id===id);if(!m)return;
     m.bal=amt==="all"?0:Math.max(0,Math.round((Number(m.bal)-Number(amt))*100)/100);
@@ -766,6 +799,7 @@ async function couponClick(e){
   if(s){const m=store.mine.find(x=>x.id===s.dataset.save);if(!m)return;const v=$("#b-"+m.id).value;m.bal=v===""?"":Math.max(0,Number(v));save();renderMine();toast("היתרה עודכנה");}
   if(d){const m=store.mine.find(x=>x.id===d.dataset.del);if(!m)return;
     if(await ask(`למחוק את "${m.name}"?`,"מחיקה")){
+      fresh();
       store.mine=store.mine.filter(x=>x.id!==m.id);
       if($("#m-id").value===m.id)resetForm();
       save();toast("הקופון נמחק");
@@ -800,9 +834,9 @@ function show(){
 }
 $("#q").addEventListener("input",render);
 $("#clr").addEventListener("click",()=>{$("#q").value="";render();$("#q").focus()});
-$("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;store.cat=cat;save();render()});
+$("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;fresh();store.cat=cat;cache();render()});
 $("#funcats").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;fcat=b.dataset.f;renderFun()});
-$("#clublist").addEventListener("change",e=>{const i=e.target.closest("[data-club]");if(!i)return;store.on[i.dataset.club]=i.checked;save();render()});
+$("#clublist").addEventListener("change",e=>{const i=e.target.closest("[data-club]");if(!i)return;fresh();store.on[i.dataset.club]=i.checked;saveWallet();render()});
 /* ===== גיבוי ושחזור ===== */
 const NATIVE=window.ClubItNative;
 const b64e=t=>btoa(unescape(encodeURIComponent(t)));
@@ -816,6 +850,7 @@ $("#bk-restore").addEventListener("click",()=>{
   let d;try{if(!raw.startsWith("CLUBIT1:"))throw 0;d=JSON.parse(b64d(raw.slice(8)));if(!Array.isArray(d.mine))throw 0;}
   catch(e){tell("זה לא נראה כמו גיבוי של Club it. צריך להדביק את כל הטקסט, מ-CLUBIT1 ועד הסוף.");return;}
   const str=v=>typeof v==="string"?v:"";
+  fresh();
   const have=new Set(store.mine.map(m=>m.id));
   let added=0;
   for(const m of d.mine){
@@ -875,25 +910,37 @@ function applyGroup(g){
   s.at=Date.now();
 }
 function shLost(e){
-  if(e.status===401){store.share=null;save(true);toast("הקבוצה נסגרה, או שהוסרת ממנה");return true}
+  if(e.status===401){fresh();store.share=null;cache();toast("הקבוצה נסגרה, או שהוסרת ממנה");return true}
   return false;
 }
 function shRefresh(){const v=location.hash.slice(1);if(v==="mine")renderMine();else if(v==="search")render()}
 async function shPull(manual){
   const s=store.share;if(!s||shBusy)return;
   shBusy=true;shErr="";if(manual)renderShare();
-  try{applyGroup(await shareCall("GET","/api/share",null,s.token));save(true);if(manual)toast("עודכן")}
+  try{
+    const g=await shareCall("GET","/api/share",null,s.token);
+    fresh();
+    if(store.share&&store.share.token===s.token){applyGroup(g);cache();if(manual)toast("עודכן")}
+  }
   catch(e){if(!shLost(e)){shErr=e.msg;if(manual)toast(e.msg)}}
   shBusy=false;shRefresh();
 }
+/* Set only by a change to the coupons on this phone, and kept until the server has it. */
+const SHARE_DIRTY="clubit_share_dirty";
 function shPushSoon(){
   if(!store.share)return;
+  localStorage.setItem(SHARE_DIRTY,"1");
   clearTimeout(shTimer);shTimer=setTimeout(shPush,1500);
 }
 async function shPush(){
-  const s=store.share;if(!s)return;
-  const key=shKey();if(key===s.pushed)return;
-  try{await shareCall("PUT","/api/share/coupons",{coupons:myShared()},s.token);s.pushed=key;save(true);shErr=""}
+  fresh();
+  const s=store.share;if(!s||!localStorage.getItem(SHARE_DIRTY))return;
+  const key=shKey();
+  try{
+    await shareCall("PUT","/api/share/coupons",{coupons:myShared()},s.token);
+    fresh();if(shKey()===key)localStorage.removeItem(SHARE_DIRTY);
+    shErr="";
+  }
   catch(e){if(!shLost(e))shErr=e.msg;shRefresh()}
 }
 async function shStart(kind){
@@ -902,11 +949,14 @@ async function shStart(kind){
   if(kind==="join"&&!code){toast("צריך להזין את הקוד שקיבלת");return}
   if(shBusy)return;shBusy=true;shErr="";renderShare();
   try{
+    fresh();
     const coupons=myShared();
     const r=kind==="join"?await shareCall("POST","/api/share/join",{joinCode:code,displayName:name,coupons})
                          :await shareCall("POST","/api/share",{displayName:name,coupons});
-    store.share={token:String(r.token),name,code:"",others:[],pushed:JSON.stringify(coupons),at:0};
-    applyGroup(r.group);save(true);
+    fresh();
+    store.share={token:String(r.token),name,code:"",others:[],at:0};
+    localStorage.removeItem(SHARE_DIRTY);
+    applyGroup(r.group);saveWallet();
     toast(kind==="join"?"הצטרפת. הקופונים של האחרים מופיעים עכשיו":"נוצרה קבוצה. אפשר לשלוח את הקוד");
   }catch(e){shErr=e.msg;toast(e.msg)}
   shBusy=false;shRefresh();
@@ -915,7 +965,7 @@ async function shLeave(){
   if(!(await ask("לצאת מהקבוצה? הקופונים שלך יימחקו מהשרת ולא יופיעו אצל האחרים. הקופונים שבטלפון שלך נשארים.","יציאה")))return;
   const s=store.share;if(!s||shBusy)return;shBusy=true;
   try{await shareCall("DELETE","/api/share",null,s.token)}catch(e){if(e.status!==401){shBusy=false;toast(e.msg);return}}
-  store.share=null;save(true);shBusy=false;toast("יצאת מהקבוצה");shRefresh();
+  fresh();store.share=null;saveWallet();shBusy=false;toast("יצאת מהקבוצה");shRefresh();
 }
 function sharedSections(){
   const s=store.share;if(!s)return "";
@@ -962,12 +1012,23 @@ function renderShare(){
   if(NATIVE.shareWith)$("#sh-send").onclick=()=>{try{NATIVE.shareWith("שיתוף קופונים ב-Club it",invite)}catch(e){toast("לא הצלחתי לפתוח שליחה")}};
   $("#sh-pull").onclick=()=>shPull(true);$("#sh-leave").onclick=shLeave;
 }
-if(SHARE_ON&&store.share){
-  // On opening, and on coming back to the app: send my latest coupons and read everyone else's.
-  const sync=()=>{if(document.visibilityState==="visible"){shPush();shPull(false)}};
-  document.addEventListener("visibilitychange",sync);
-  setTimeout(sync,300);
-}
+/* The wallet was read from the server, or another screen changed it: show what the cache holds now. */
+window.__walletPulled=()=>{
+  const before=JSON.stringify(store);fresh();
+  if(JSON.stringify(store)===before)return;
+  cat=store.cat||"all";
+  const v=location.hash.slice(1);
+  if(v==="fun")renderFun();else if(v==="clubs")renderClubs();else if(v==="mine")renderMine();else if(v!=="mall")render();
+};
+const shSync=()=>{if(SHARE_ON&&store.share){shPush();shPull(false)}};
+// On coming back to the app: read my wallet, then everyone else's coupons. Nothing is uploaded unless it changed here.
+document.addEventListener("visibilitychange",async()=>{
+  if(document.visibilityState!=="visible")return;
+  if(window.__pullWallet)await window.__pullWallet();
+  window.__walletPulled();
+  shSync();
+});
+setTimeout(shSync,300);
 /* ===== הטבות בקניון =====
    האפליקציה קוראת את המיקום פעם אחת (ClubItNative.locate, דרך האפליקציה), שואלת את השרת באיזה קניון זה ואילו חנויות יש בו
    (ClubItNative.mallRequest, רק קריאות ציבוריות, בלי חשבון), ומשווה את שמות החנויות להטבות ולקופונים שכבר בטלפון.
