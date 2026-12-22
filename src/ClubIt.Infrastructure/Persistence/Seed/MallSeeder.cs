@@ -13,6 +13,8 @@ public static class MallSeeder
 {
     private sealed record SeedMall(string Name, string City, double Latitude, double Longitude, int RadiusMeters);
 
+    private sealed record SeedBranch(string Mall, string City, string Merchant, string Name, double Latitude, double Longitude);
+
     private static readonly SeedMall[] Malls =
     [
         new("קניון עזריאלי", "תל אביב", 32.07473, 34.79182, 240),
@@ -56,6 +58,64 @@ public static class MallSeeder
         new("קניון פסגת זכרון", "זכרון יעקב", 32.56850, 34.95502, 200),
     ];
 
+    /// <summary>
+    /// Branches of the seeded merchants that OpenStreetMap places inside a mall (one per merchant and mall).
+    /// Stores come and go, so this is a starting point that households and admins correct.
+    /// </summary>
+    private static readonly SeedBranch[] Branches =
+    [
+        new("קניון עזריאלי", "תל אביב", "שופרסל", "שופרסל עזריאלי", 32.07544, 34.79214),
+        new("קניון עזריאלי", "תל אביב", "סופר-פארם", "סופר-פארם עזריאלי", 32.07423, 34.79139),
+        new("קניון עזריאלי", "תל אביב", "פוקס", "פוקס עזריאלי", 32.07478, 34.79214),
+        new("קניון רמת אביב", "תל אביב", "סופר-פארם", "סופר-פארם רמת אביב", 32.11235, 34.79470),
+        new("קניון TLV", "תל אביב", "רמי לוי", "רמי לוי TLV", 32.06892, 34.78687),
+        new("קניון TLV", "תל אביב", "ויקטורי", "ויקטורי TLV", 32.07033, 34.78335),
+        new("קניון TLV", "תל אביב", "סופר-פארם", "סופר-פארם TLV", 32.06870, 34.78356),
+        new("קניון TLV", "תל אביב", "BE", "BE TLV", 32.06928, 34.78261),
+        new("קניון TLV", "תל אביב", "KSP", "KSP TLV", 32.06936, 34.78362),
+        new("קניון איילון", "רמת גן", "ויקטורי", "ויקטורי איילון", 32.10121, 34.82663),
+        new("קניון איילון", "רמת גן", "סופר-פארם", "סופר-פארם איילון", 32.10081, 34.82692),
+        new("קניון איילון", "רמת גן", "KSP", "KSP איילון", 32.09770, 34.82518),
+        new("קניון הזהב", "ראשון לציון", "סופר-פארם", "סופר-פארם הזהב", 31.99025, 34.77442),
+        new("קניון הזהב", "ראשון לציון", "KSP", "KSP הזהב", 31.98884, 34.77426),
+        new("קניון עזריאלי חיפה", "חיפה", "פוקס", "פוקס עזריאלי חיפה", 32.78978, 34.96439),
+        new("קניון הדר", "ירושלים", "שופרסל", "שופרסל הדר", 31.75353, 35.21512),
+        new("קניון הדר", "ירושלים", "רמי לוי", "רמי לוי הדר", 31.75095, 35.21522),
+        new("קניון הר חוצבים", "ירושלים", "KSP", "KSP הר חוצבים", 31.80076, 35.21081),
+        new("קניון עיר ימים", "נתניה", "סופר-פארם", "סופר-פארם עיר ימים", 32.27823, 34.84785),
+        new("קניון השרון", "נתניה", "סופר-פארם", "סופר-פארם השרון", 32.32596, 34.86179),
+        new("קניון השרון", "נתניה", "קסטרו", "קסטרו השרון", 32.32623, 34.86226),
+        new("הקניון הגדול", "פתח תקווה", "רמי לוי", "רמי לוי ההגדול", 32.09258, 34.86529),
+        new("הקניון הגדול", "פתח תקווה", "סופר-פארם", "סופר-פארם ההגדול", 32.09254, 34.86480),
+        new("הקניון הגדול", "פתח תקווה", "קסטרו", "קסטרו ההגדול", 32.09346, 34.86559),
+        new("גרנד קניון באר שבע", "באר שבע", "סופר-פארם", "סופר-פארם גרנד באר שבע", 31.25056, 34.77064),
+        new("קניון עזריאלי מודיעין", "מודיעין", "סופר-פארם", "סופר-פארם עזריאלי מודיעין", 31.90064, 35.00812),
+        new("קניון עזריאלי מודיעין", "מודיעין", "פוקס", "פוקס עזריאלי מודיעין", 31.90050, 35.00696),
+        new("קניון חולון", "חולון", "שופרסל", "שופרסל חולון", 32.01249, 34.77882),
+        new("קניון חולון", "חולון", "סופר-פארם", "סופר-פארם חולון", 32.01214, 34.77950),
+        new("קניון בת ים", "בת ים", "סופר-פארם", "סופר-פארם בת ים", 32.01546, 34.75565),
+        new("קניון לב חדרה", "חדרה", "שופרסל", "שופרסל לב חדרה", 32.43762, 34.92146),
+        new("קניון לב חדרה", "חדרה", "סופר-פארם", "סופר-פארם לב חדרה", 32.43780, 34.92151),
+        new("קניון לב חדרה", "חדרה", "פוקס", "פוקס לב חדרה", 32.43804, 34.92156),
+        new("קניון רננים", "רעננה", "שופרסל", "שופרסל רננים", 32.19723, 34.87840),
+        new("קניון רננים", "רעננה", "רמי לוי", "רמי לוי רננים", 32.19478, 34.88112),
+        new("קניון רננים", "רעננה", "סופר-פארם", "סופר-פארם רננים", 32.19740, 34.87858),
+        new("קניון רננים", "רעננה", "פוקס", "פוקס רננים", 32.19730, 34.87804),
+        new("קניון לב כרמיאל", "כרמיאל", "שופרסל", "שופרסל לב כרמיאל", 32.90762, 35.29379),
+        new("קניון לב כרמיאל", "כרמיאל", "סופר-פארם", "סופר-פארם לב כרמיאל", 32.90914, 35.29279),
+        new("קניון עזריאלי עכו", "עכו", "סופר-פארם", "סופר-פארם עזריאלי עכו", 32.92506, 35.08245),
+        new("קניון לוד", "לוד", "רמי לוי", "רמי לוי לוד", 31.94541, 34.89163),
+        new("קניון לוד", "לוד", "סופר-פארם", "סופר-פארם לוד", 31.94754, 34.89159),
+        new("קניון מבשרת", "מבשרת ציון", "רמי לוי", "רמי לוי מבשרת", 31.79630, 35.14672),
+        new("קניון קנדי סנטר", "יבנה", "סופר-פארם", "סופר-פארם קנדי סנטר", 31.86919, 34.74411),
+        new("קניון אורות", "אור עקיבא", "שופרסל", "שופרסל אורות", 32.50222, 34.92753),
+        new("קניון ערד", "ערד", "שופרסל", "שופרסל ערד", 31.26004, 35.20881),
+        new("קניון ערד", "ערד", "סופר-פארם", "סופר-פארם ערד", 31.25928, 35.20927),
+        new("קניון G יקנעם", "יקנעם", "קסטרו", "קסטרו G יקנעם", 32.65979, 35.10502),
+        new("קניון פסגת זכרון", "זכרון יעקב", "שופרסל", "שופרסל פסגת זכרון", 32.56848, 34.95505),
+        new("קניון פסגת זכרון", "זכרון יעקב", "סופר-פארם", "סופר-פארם פסגת זכרון", 32.56846, 34.95482),
+    ];
+
     public static async Task SeedAsync(AppDbContext db, CancellationToken cancellationToken = default)
     {
         var existing = (await db.Malls.AsNoTracking().Select(m => new { m.Name, m.City }).ToListAsync(cancellationToken))
@@ -63,19 +123,68 @@ public static class MallSeeder
             .ToHashSet();
 
         var missing = Malls.Where(m => !existing.Contains((m.Name, (string?)m.City))).ToList();
-        if (missing.Count == 0)
+        if (missing.Count > 0)
         {
-            return;
+            db.Malls.AddRange(missing.Select(m => new Mall
+            {
+                Name = m.Name,
+                City = m.City,
+                Latitude = m.Latitude,
+                Longitude = m.Longitude,
+                RadiusMeters = m.RadiusMeters
+            }));
+            await db.SaveChangesAsync(cancellationToken);
         }
 
-        db.Malls.AddRange(missing.Select(m => new Mall
+        await SeedBranchesAsync(db, cancellationToken);
+    }
+
+    private static async Task SeedBranchesAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var malls = await db.Malls.ToListAsync(cancellationToken);
+        var merchants = await db.Merchants.AsNoTracking().ToDictionaryAsync(m => m.Name, m => m.Id, cancellationToken);
+        var branches = await db.Branches.ToListAsync(cancellationToken);
+
+        foreach (var seed in Branches)
         {
-            Name = m.Name,
-            City = m.City,
-            Latitude = m.Latitude,
-            Longitude = m.Longitude,
-            RadiusMeters = m.RadiusMeters
-        }));
+            var mall = malls.FirstOrDefault(m => m.Name == seed.Mall && m.City == seed.City);
+            if (mall is null || !merchants.TryGetValue(seed.Merchant, out var merchantId))
+            {
+                continue;
+            }
+
+            // The merchant already has a branch in this mall.
+            if (branches.Any(b => b.MerchantId == merchantId && b.MallId == mall.Id))
+            {
+                continue;
+            }
+
+            // An existing branch of the same merchant, in the same city, that is named after the mall (e.g. a
+            // seeded "שופרסל דיל עזריאלי") is that branch: link it instead of adding a duplicate.
+            var shortName = seed.Mall.Replace("קניון ", string.Empty);
+            var existing = branches.FirstOrDefault(b =>
+                b.MerchantId == merchantId && b.MallId is null && b.City == seed.City && b.Name.Contains(shortName));
+            if (existing is not null)
+            {
+                existing.MallId = mall.Id;
+                existing.Latitude ??= seed.Latitude;
+                existing.Longitude ??= seed.Longitude;
+                continue;
+            }
+
+            var branch = new Branch
+            {
+                MerchantId = merchantId,
+                Name = seed.Name,
+                City = seed.City,
+                Latitude = seed.Latitude,
+                Longitude = seed.Longitude,
+                MallId = mall.Id
+            };
+            db.Branches.Add(branch);
+            branches.Add(branch);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
     }
 }

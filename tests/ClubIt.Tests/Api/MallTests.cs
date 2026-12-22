@@ -25,6 +25,13 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
         return (await response.Content.ReadFromJsonAsync<BranchDto>(Json))!;
     }
 
+    private static async Task<List<MallDto>> NearbyAsync(HttpClient client, double lat, double lng)
+    {
+        var response = await client.PostAsJsonAsync("/api/malls/nearby", new NearbyMallsRequest(lat, lng), Json);
+        await EnsureStatusAsync(response, HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<List<MallDto>>(Json))!;
+    }
+
     [Fact]
     public async Task Mall_validation_rejects_bad_input()
     {
@@ -52,14 +59,14 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
         var (client, _) = await RegisterAsync();
         var mall = await CreateMallAsync(client, $"קניון {Guid.NewGuid():N}");
 
-        var inside = await GetAsync<List<MallDto>>(client, $"/api/malls/nearby?lat={Lat + 0.001}&lng={Lng}");
+        var inside = await NearbyAsync(client, Lat + 0.001, Lng);
         var found = Assert.Single(inside, m => m.Id == mall.Id);
         Assert.InRange(found.DistanceMeters!.Value, 90, 130);
 
-        var outside = await GetAsync<List<MallDto>>(client, $"/api/malls/nearby?lat={Lat + 0.02}&lng={Lng}");
+        var outside = await NearbyAsync(client, Lat + 0.02, Lng);
         Assert.DoesNotContain(outside, m => m.Id == mall.Id);
 
-        var bad = await client.GetAsync("/api/malls/nearby?lat=100&lng=0");
+        var bad = await client.PostAsJsonAsync("/api/malls/nearby", new NearbyMallsRequest(100, 0), Json);
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
     }
 
@@ -118,10 +125,25 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
         var (client, _) = await RegisterAsync();
 
         // Azrieli Mall, Tel Aviv: seeded by MallSeeder.
-        var nearby = await GetAsync<List<MallDto>>(client, "/api/malls/nearby?lat=32.0747&lng=34.7918");
+        var nearby = await NearbyAsync(client, 32.0747, 34.7918);
         Assert.Contains(nearby, m => m.Name == "קניון עזריאלי");
 
         var all = await GetAsync<List<MallDto>>(client, "/api/malls");
         Assert.True(all.Count(m => m.City is not null) >= 30);
+    }
+
+    [Fact]
+    public async Task Seeded_branches_are_linked_to_their_malls_without_duplicates()
+    {
+        var (client, _) = await RegisterAsync();
+        var azrieli = (await NearbyAsync(client, 32.0747, 34.7918)).Single(m => m.Name == "קניון עזריאלי");
+
+        // The seeded "שופרסל דיל עזריאלי" branch is linked to the mall, not duplicated.
+        var shufersal = await GetAsync<List<BranchDto>>(client, $"/api/merchants/{Shufersal}/branches");
+        var inMall = shufersal.Where(b => b.MallId == azrieli.Id).ToList();
+        Assert.Equal(ShufersalAzrieli, Assert.Single(inMall).Id);
+
+        var superPharm = await GetAsync<List<BranchDto>>(client, "/api/merchants/5/branches");
+        Assert.Single(superPharm, b => b.MallId == azrieli.Id);
     }
 }

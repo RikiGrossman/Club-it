@@ -14,6 +14,9 @@ public record MallDto(
     int RadiusMeters,
     double? DistanceMeters);
 
+/// <summary>Sent in a request body, not in the URL, so the position does not end up in access logs.</summary>
+public record NearbyMallsRequest(double Latitude, double Longitude);
+
 public record CreateMallRequest(
     string Name,
     string? City,

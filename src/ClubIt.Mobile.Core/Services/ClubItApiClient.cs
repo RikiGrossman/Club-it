@@ -126,8 +126,7 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
         SendAsync<IReadOnlyList<MallDto>>(HttpMethod.Get, "api/malls", null, cancellationToken);
 
     public Task<IReadOnlyList<MallDto>> GetNearbyMallsAsync(double latitude, double longitude, CancellationToken cancellationToken = default) =>
-        SendAsync<IReadOnlyList<MallDto>>(HttpMethod.Get,
-            FormattableString.Invariant($"api/malls/nearby?lat={latitude}&lng={longitude}"), null, cancellationToken);
+        SendAsync<IReadOnlyList<MallDto>>(HttpMethod.Post, "api/malls/nearby", new NearbyMallsRequest(latitude, longitude), cancellationToken);
 
     public Task<MallBenefitsDto> GetMallBenefitsAsync(int mallId, CancellationToken cancellationToken = default) =>
         SendAsync<MallBenefitsDto>(HttpMethod.Get, $"api/malls/{mallId}/benefits", null, cancellationToken);
