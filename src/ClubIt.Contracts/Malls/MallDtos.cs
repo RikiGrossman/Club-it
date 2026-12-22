@@ -25,6 +25,12 @@ public record CreateMallRequest(
     double Longitude,
     int? RadiusMeters);
 
+/// <summary>A store in a mall by its merchant name and the other names it is known by, for matching against benefits kept on the phone.</summary>
+public record MallStoreDto(string Name, IReadOnlyList<string> Aliases);
+
+/// <summary>Public information (no benefits, nothing about the person): which stores a mall has.</summary>
+public record MallStoresDto(MallDto Mall, IReadOnlyList<MallStoreDto> Stores, string Disclaimer);
+
 public record MallBranchBenefitsDto(BranchDto Branch, string MerchantName, IReadOnlyList<BenefitDto> Benefits);
 
 /// <summary>

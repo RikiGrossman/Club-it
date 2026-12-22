@@ -62,6 +62,22 @@ public class MallService(IAppDbContext db, BenefitService benefits)
         return new MallBenefitsDto(ToDto(mall, null), branches, Disclaimer);
     }
 
+    /// <summary>The merchants that have a branch in the mall, with their aliases. Contains nothing about the caller.</summary>
+    public async Task<MallStoresDto> GetStoresAsync(int mallId, CancellationToken cancellationToken = default)
+    {
+        var mall = await db.Malls.AsNoTracking().FirstOrDefaultAsync(m => m.Id == mallId, cancellationToken)
+            ?? throw new NotFoundException("הקניון לא נמצא.");
+
+        var merchants = await db.Merchants.AsNoTracking()
+            .Where(m => m.Branches.Any(b => b.MallId == mallId))
+            .OrderBy(m => m.Name)
+            .Select(m => new { m.Name, Aliases = m.Aliases.Select(a => a.Alias).ToList() })
+            .ToListAsync(cancellationToken);
+
+        var stores = merchants.Select(m => new MallStoreDto(m.Name, m.Aliases.OrderBy(a => a).ToList())).ToList();
+        return new MallStoresDto(ToDto(mall, null), stores, Disclaimer);
+    }
+
     public async Task<MallDto> CreateAsync(CreateMallRequest request, CancellationToken cancellationToken = default)
     {
         var errors = new ValidationErrors();

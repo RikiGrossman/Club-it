@@ -4,6 +4,10 @@
     <!-- For the Rubik font, opening club pages, checking for a new version and reading Cal's experience store once a day. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The "in the mall" screen reads the position once, only while the app is open, to find which mall it is (LocationReader). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <!-- In-app update: lets Club it hand a downloaded new version to the phone's installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

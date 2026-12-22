@@ -146,4 +146,27 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
         var superPharm = await GetAsync<List<BranchDto>>(client, "/api/merchants/5/branches");
         Assert.Single(superPharm, b => b.MallId == azrieli.Id);
     }
+
+    [Fact]
+    public async Task Mall_list_nearby_and_stores_are_public_but_benefits_need_an_account()
+    {
+        var anonymous = AnonymousClient();
+
+        var all = await anonymous.GetAsync("/api/malls");
+        Assert.Equal(HttpStatusCode.OK, all.StatusCode);
+
+        var near = await anonymous.PostAsJsonAsync("/api/malls/nearby", new NearbyMallsRequest(32.0747, 34.7918), Json);
+        Assert.Equal(HttpStatusCode.OK, near.StatusCode);
+        var azrieli = (await near.Content.ReadFromJsonAsync<List<MallDto>>(Json))!.Single(m => m.Name == "קניון עזריאלי");
+
+        var stores = await GetAsync<MallStoresDto>(anonymous, $"/api/malls/{azrieli.Id}/stores");
+        Assert.Contains(stores.Stores, s => s.Name == "שופרסל");
+        Assert.Contains(stores.Stores, s => s.Name == "סופר-פארם" && s.Aliases.Contains("super pharm"));
+        Assert.False(string.IsNullOrWhiteSpace(stores.Disclaimer));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/malls/999999/stores")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/malls/{azrieli.Id}/benefits")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await anonymous.PostAsJsonAsync("/api/malls", new CreateMallRequest("קניון", null, null, 32, 34, null), Json)).StatusCode);
+    }
 }
