@@ -1040,7 +1040,10 @@ window.onMallDone=(id,status,text)=>{const f=mWait[id];delete mWait[id];if(f)f({
 function mallCall(method,path,body){
   return new Promise((resolve,reject)=>{
     const id="m"+(++mSeq);
+    /* אם הגשר לאפליקציה עוד לא מוכן, התשובה לא תגיע לעולם: אחרי 10 שניות מוותרים ומנסים שוב */
+    const t=setTimeout(()=>{delete mWait[id];reject({status:0})},10000);
     mWait[id]=({status,text})=>{
+      clearTimeout(t);
       let j=null;try{j=text?JSON.parse(text):null}catch(e){}
       if(status>=200&&status<300)resolve(j);else reject({status});
     };
@@ -1075,6 +1078,7 @@ async function mallFind(){
   if(mallBusy)return;mallBusy=true;
   try{
     mallStatus("מחפש את המיקום...");
+    mallEnsureList();
     const r=await mallLocate();
     if(r.status==="denied"){mallStatus("לא ניתנה הרשאת מיקום, אז אי אפשר לזהות את הקניון אוטומטית. אפשר לבחור קניון מהרשימה.");return}
     if(r.status!=="ok"){mallStatus("לא הצלחנו לקבל את המיקום. כדאי לוודא שהמיקום פועל בטלפון, או לבחור קניון מהרשימה.");return}
@@ -1082,22 +1086,37 @@ async function mallFind(){
     let near;
     try{near=await mallCall("POST","/api/malls/nearby",{latitude:r.lat,longitude:r.lng})}
     catch(e){mallStatus("אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.");return}
-    if(!near||!near.length){mallStatus("לא נמצא קניון בקרבתך. אפשר לבחור קניון מהרשימה.");return}
+    if(!near||!near.length){mallStatus("לא נמצא קניון בקרבתך. אפשר לבחור קניון מהרשימה למטה.");await mallEnsureList();return}
     await mallShow(near[0]);
   }finally{mallBusy=false}
 }
+/* רשימת הקניונים לבחירה ידנית. מנסים כמה פעמים, כי בשנייה הראשונה אחרי פתיחת המסך הגשר לאפליקציה עוד לא תמיד מוכן. */
+let mallListBusy=null;
+function mallEnsureList(){
+  if(mallList)return Promise.resolve(true);
+  if(mallListBusy)return mallListBusy;
+  mallListBusy=(async()=>{
+    for(let i=0;i<4&&!mallList;i++){
+      try{
+        const l=(await mallCall("GET","/api/malls"))||[];
+        mallList=l;
+        $("#mall-pick").innerHTML=`<option value="">בחירת קניון מהרשימה</option>`+l.map(m=>`<option value="${m.id}">${esc(m.name)}${m.city?" ("+esc(m.city)+")":""}</option>`).join("");
+      }catch(e){await new Promise(r=>setTimeout(r,1000))}
+    }
+    mallListBusy=null;
+    return !!mallList;
+  })();
+  return mallListBusy;
+}
 async function mallOpen(){
   if(!MALL_ON){mallStatus("המסך הזה זמין רק באפליקציה.");$("#mall-find").hidden=true;$("#mall-pick").hidden=true;return}
-  if(!mallList){
-    try{
-      mallList=(await mallCall("GET","/api/malls"))||[];
-      $("#mall-pick").innerHTML=`<option value="">בחירת קניון מהרשימה</option>`+mallList.map(m=>`<option value="${m.id}">${esc(m.name)}${m.city?" ("+esc(m.city)+")":""}</option>`).join("");
-    }catch(e){mallStatus("אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.");return}
-  }
+  const ok=await mallEnsureList();
+  if(!ok){mallStatus("אין חיבור לשרת, אז רשימת הקניונים לא נטענה. לחצו שוב על \"מצאו את הקניון שלי\" בעוד רגע.");return}
   let auto=false;try{auto=localStorage.getItem("clubit-mall-auto")==="1"}catch(e){}
   if(auto&&!$("#mall-res").innerHTML)mallFind();
 }
 $("#mall-find").addEventListener("click",mallFind);
+$("#mall-pick").addEventListener("pointerdown",()=>{if(!mallList)mallEnsureList()});
 $("#mall-pick").addEventListener("change",e=>{const m=(mallList||[]).find(x=>String(x.id)===e.target.value);if(m)mallShow(m)});
 addEventListener("hashchange",show);
 show();
