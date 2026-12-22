@@ -111,4 +111,17 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
             NewBenefit(Max, Shufersal) with { TermsUrl = "not a url" }, Json);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Seeded_malls_are_found_by_position()
+    {
+        var (client, _) = await RegisterAsync();
+
+        // Azrieli Mall, Tel Aviv: seeded by MallSeeder.
+        var nearby = await GetAsync<List<MallDto>>(client, "/api/malls/nearby?lat=32.0747&lng=34.7918");
+        Assert.Contains(nearby, m => m.Name == "קניון עזריאלי");
+
+        var all = await GetAsync<List<MallDto>>(client, "/api/malls");
+        Assert.True(all.Count(m => m.City is not null) >= 30);
+    }
 }
