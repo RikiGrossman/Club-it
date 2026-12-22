@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.location.Location;
 import android.os.Bundle;
 import java.net.URISyntaxException;
 import java.util.Arrays;
@@ -188,6 +191,48 @@ public class MainActivity extends Activity {
         }
 
         /**
+         * Finds where the phone is, once, for the "in the mall" screen. Asks for the location permission
+         * the first time. The answer comes back to window.onLocated(id, "ok"|"denied"|"unavailable", lat, lng).
+         * The position is not stored; the page sends it on to the server only to ask which mall it is in.
+         */
+        @JavascriptInterface
+        public void locate(String id) {
+            if (id == null) return;
+            runOnUiThread(() -> {
+                if (locateId != null) {
+                    callLocated(id, "unavailable", 0, 0);
+                    return;
+                }
+                locateId = id;
+                if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    readLocation();
+                } else {
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.ACCESS_FINE_LOCATION}, LOCATION_REQUEST);
+                }
+            });
+        }
+
+        /**
+         * Talks to the Club it server for the "in the mall" screen (only the public mall calls, see MallClient).
+         * The answer comes back to window.onMallDone(id, httpStatus, text); status 0 means no connection.
+         */
+        @JavascriptInterface
+        public void mallRequest(String id, String method, String path, String body) {
+            if (id == null) return;
+            if (!canShare() || !MallClient.allowed(method, path)) {
+                callMallDone(id, 400, "");
+                return;
+            }
+            new Thread(() -> {
+                int[] status = {0};
+                String text = MallClient.call(BuildConfig.SHARE_API_URL, method, path, body, status);
+                callMallDone(id, status[0], text);
+            }).start();
+        }
+
+        /**
          * Reads every benefit in Cal's experience store, in the background (see CalStoreReader).
          * The page asks at most once a day; the result comes back to window.onCalStore(text).
          */
@@ -203,6 +248,51 @@ public class MainActivity extends Activity {
                 calStore.start();
             });
         }
+    }
+
+    private static final int LOCATION_REQUEST = 41;
+    /** The page's pending locate() call, if any. */
+    private String locateId;
+
+    private void readLocation() {
+        LocationReader.readOnce(this, loc -> {
+            String id = locateId;
+            locateId = null;
+            if (id == null) return;
+            if (loc == null) callLocated(id, "unavailable", 0, 0);
+            else callLocated(id, "ok", loc.getLatitude(), loc.getLongitude());
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != LOCATION_REQUEST) return;
+        boolean granted = false;
+        for (int r : grantResults) if (r == PackageManager.PERMISSION_GRANTED) granted = true;
+        if (granted) {
+            readLocation();
+        } else if (locateId != null) {
+            String id = locateId;
+            locateId = null;
+            callLocated(id, "denied", 0, 0);
+        }
+    }
+
+    private void callLocated(String id, String status, double lat, double lng) {
+        String js = "window.onLocated&&window.onLocated(" + JSONObject.quote(id) + "," + JSONObject.quote(status)
+                + "," + lat + "," + lng + ")";
+        runOnUiThread(() -> {
+            if (!isFinishing()) web.evaluateJavascript(js, null);
+        });
+    }
+
+    private void callMallDone(String id, int status, String text) {
+        String js = "window.onMallDone&&window.onMallDone(" + JSONObject.quote(id) + "," + status + ","
+                + JSONObject.quote(text == null ? "" : text) + ")";
+        runOnUiThread(() -> {
+            if (!isFinishing()) web.evaluateJavascript(js, null);
+        });
     }
 
     private void callShareDone(String id, int status, String text) {
