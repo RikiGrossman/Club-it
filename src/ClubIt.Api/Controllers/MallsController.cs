@@ -35,11 +35,4 @@ public class MallsController(MallService malls) : ApiControllerBase
     [HttpGet("{id:int}/benefits")]
     public async Task<ActionResult<MallBenefitsDto>> Benefits(int id, CancellationToken cancellationToken) =>
         await malls.GetBenefitsAsync(id, cancellationToken);
-
-    [HttpPost]
-    public async Task<ActionResult<MallDto>> Create(CreateMallRequest request, CancellationToken cancellationToken)
-    {
-        var created = await malls.CreateAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(GetAll), new { }, created);
-    }
 }
