@@ -15,6 +15,8 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
         public int SettingsOpened { get; private set; }
         public Task OpenAdminAsync() { AdminOpened++; return Task.CompletedTask; }
         public Task OpenSettingsAsync() { SettingsOpened++; return Task.CompletedTask; }
+        public List<Uri> Urls { get; } = [];
+        public Task OpenUrlAsync(Uri url) { Urls.Add(url); return Task.CompletedTask; }
     }
 
     private async Task<(HomeBridge Bridge, FakeHost Host)> BridgeAsync()
@@ -48,6 +50,20 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
 
         await AskAsync(bridge, 2, "open-settings");
         Assert.Equal(1, host.SettingsOpened);
+    }
+
+
+    [Fact]
+    public async Task Open_url_opens_web_links_only()
+    {
+        var (bridge, host) = await BridgeAsync();
+
+        var ok = await AskAsync(bridge, 1, "open-url", new { url = "https://multipass.co.il/GetBalance" });
+        var bad = await AskAsync(bridge, 2, "open-url", new { url = "intent://evil#Intent;end" });
+
+        Assert.True(ok["ok"]!.GetValue<bool>());
+        Assert.False(bad["ok"]!.GetValue<bool>());
+        Assert.Single(host.Urls);
     }
 
     [Fact]
