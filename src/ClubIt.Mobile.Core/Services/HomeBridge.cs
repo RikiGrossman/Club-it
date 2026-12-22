@@ -14,6 +14,9 @@ public interface IHomeHost
 
     /// <summary>Goes to the settings screen (account, household, sign out).</summary>
     Task OpenSettingsAsync();
+
+    /// <summary>Opens a web link outside the page (the system browser or the club's app).</summary>
+    Task OpenUrlAsync(Uri url);
 }
 
 /// <summary>
@@ -88,6 +91,16 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host)
                     answer["email"] = session.User?.Email ?? "";
                     answer["household"] = session.User?.HouseholdName ?? "";
                     answer["method"] = session.LoginMethod ?? "";
+                    break;
+
+                case "open-url":
+                    // Only plain web links: the page must not be able to launch other apps through this.
+                    if (Uri.TryCreate(args["url"]?.GetValue<string>(), UriKind.Absolute, out var url)
+                        && url.Scheme is "http" or "https")
+                    {
+                        await host.OpenUrlAsync(url);
+                        answer["ok"] = true;
+                    }
                     break;
 
                 case "open-settings":

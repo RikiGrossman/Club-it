@@ -73,6 +73,19 @@ public partial class HomePage : ContentPage, IHomeHost
 			Text = text
 		}));
 
+	public Task OpenUrlAsync(Uri url) =>
+		MainThread.InvokeOnMainThreadAsync(async () =>
+		{
+			try
+			{
+				await Launcher.Default.OpenAsync(url);
+			}
+			catch (Exception)
+			{
+				await Browser.Default.OpenAsync(url, BrowserLaunchMode.SystemPreferred);
+			}
+		});
+
 	public Task OpenSettingsAsync() =>
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
 

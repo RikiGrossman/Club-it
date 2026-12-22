@@ -294,6 +294,8 @@ h2{font-size:22px;margin:18px 0 6px}
     shareRequest:(id,method,path,token,body)=>{
       call("share",{method,path,token,body}).then(r=>{if(window.onShareDone)window.onShareDone(id,r.status|0,r.text||"")});
     },
+    openUrl:u=>{call("open-url",{url:u})},
+    inApp:()=>bridge,
     openAdmin:()=>{call("open-admin")},
     openSettings:()=>{call("open-settings")},
     whoami:async()=>(await waitBridge())?call("whoami"):{ok:false,error:"אין חיבור לאפליקציה"}
@@ -717,6 +719,12 @@ $("#addform").addEventListener("submit",e=>{
 $("#m-cancel").addEventListener("click",resetForm);
 $("#m-name").addEventListener("input",()=>{if(/מולטיפ|multipass/i.test($("#m-name").value))$("#m-kind").value="multipass"});
 /* העתקה והצגת קוד, גם ברשימה וגם בחיפוש */
+/* בתוך האפליקציה המלאה הדף לא פותח חלונות חדשים: קישורים חיצוניים נפתחים דרך הטלפון */
+document.addEventListener("click",e=>{
+  const a=e.target.closest("a[target=_blank]");
+  if(!a||!NATIVE||!NATIVE.inApp||!NATIVE.inApp()||!/^https?:\/\//i.test(a.href))return;
+  e.preventDefault();NATIVE.openUrl(a.href);
+});
 document.addEventListener("click",e=>{
   const mp=e.target.closest("[data-mpbal]");
   if(mp){const m=findCoupon(mp.dataset.mpbal);if(m&&m.num){copyText(String(m.num).replace(/\s+/g,""));setTimeout(()=>toast("המספר הועתק. מדביקים באתר"),150);}}
