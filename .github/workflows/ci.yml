@@ -27,6 +27,33 @@ jobs:
           --startup-project src/ClubIt.Infrastructure
           --configuration Release
 
+  mobile-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      # Same publish as the release workflow, so a broken APK build shows up on the pull request.
+      - name: Build Android APK
+        run: >
+          dotnet publish src/ClubIt.Mobile/ClubIt.Mobile.csproj
+          -f net10.0-android -c Release -o out
+          -p:AndroidPackageFormat=apk
+
+      - name: Check APK
+        run: ls -l out/*-Signed.apk
+
   api-container:
     runs-on: ubuntu-latest
     steps:

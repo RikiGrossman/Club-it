@@ -1,0 +1,109 @@
+using System.Text.Json;
+using ClubIt.Mobile.Core.Services;
+
+namespace ClubIt.Mobile.Pages;
+
+/// <summary>Hosts the Club it screens in a WebView; <see cref="HomeBridge"/> answers what the page asks of the phone and the server.</summary>
+public partial class HomePage : ContentPage, IHomeHost
+{
+	private readonly HomeBridge _bridge;
+	private readonly ISessionStore _session;
+
+	/// <summary>Which of the Club it screens this tab shows: search, fun, mine or clubs.</summary>
+	protected virtual string View => "search";
+
+	public HomePage(IClubItApi api, ISessionStore session)
+	{
+		InitializeComponent();
+		_session = session;
+		_bridge = new HomeBridge(api, session, this);
+	}
+
+	/// <summary>
+	/// Hands the signed-in account to the page. The page's own question goes the other way (page to phone),
+	/// which did not always get an answer on some phones, so the phone also pushes it, until the page confirms.
+	/// </summary>
+	protected override async void OnAppearing()
+	{
+		base.OnAppearing();
+		try
+		{
+			var user = _session.User;
+			var json = JsonSerializer.Serialize(new
+			{
+				ok = user is not null,
+				error = user is null ? "אין משתמש מחובר" : null,
+				name = user?.DisplayName ?? "",
+				email = user?.Email ?? "",
+				household = user?.HouseholdName ?? "",
+				method = _session.LoginMethod ?? ""
+			});
+			for (var i = 0; i < 20; i++)
+			{
+				await Task.Delay(1000);
+				var answer = await MainThread.InvokeOnMainThreadAsync(() =>
+					Web.EvaluateJavaScriptAsync(
+						$"(function(){{document.documentElement.classList.add('native');if(location.hash!=='#{View}')location.hash='#{View}';return window.__account?window.__account({json}):'wait'}})()"));
+				if (answer is not null && answer.Contains("done"))
+				{
+					return;
+				}
+			}
+		}
+		catch (Exception)
+		{
+			// The card then falls back to asking the phone itself, and says why it could not.
+		}
+	}
+
+	private async void OnRawMessageReceived(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
+	{
+		var answer = await _bridge.HandleAsync(e.Message ?? string.Empty);
+		if (answer is not null)
+		{
+			await MainThread.InvokeOnMainThreadAsync(() => Web.SendRawMessage(answer));
+		}
+	}
+
+	public Task ShareTextAsync(string subject, string text) =>
+		MainThread.InvokeOnMainThreadAsync(() => Share.Default.RequestAsync(new ShareTextRequest
+		{
+			Subject = subject,
+			Title = subject,
+			Text = text
+		}));
+
+	public Task OpenUrlAsync(Uri url) =>
+		MainThread.InvokeOnMainThreadAsync(async () =>
+		{
+			try
+			{
+				await Launcher.Default.OpenAsync(url);
+			}
+			catch (Exception)
+			{
+				await Browser.Default.OpenAsync(url, BrowserLaunchMode.SystemPreferred);
+			}
+		});
+
+	public Task OpenSettingsAsync() =>
+		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
+
+	public Task OpenAdminAsync() =>
+		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
+}
+
+public class HomeFunPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+{
+	protected override string View => "fun";
+}
+
+public class HomeMinePage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+{
+	protected override string View => "mine";
+}
+
+public class HomeClubsPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+{
+	protected override string View => "clubs";
+}

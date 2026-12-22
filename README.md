@@ -14,16 +14,17 @@ Club it מרכזת במקום אחד את ההטבות שמגיעות למשק �
 | `src/ClubIt.Application` | לוגיקה עסקית: חיפוש, הטבות, רשתות וסניפים, הגדרות משק בית |
 | `src/ClubIt.Infrastructure` | EF Core (PostgreSQL + מיגרציות), ASP.NET Core Identity, JWT, נתוני בסיס |
 | `src/ClubIt.Api` | ASP.NET Core Web API |
-| `android/` | האפליקציה: עמוד ההטבות בתוך אפליקציית אנדרואיד קטנה (ראו "אפליקציית ההטבות") |
-| `tests/ClubIt.Tests` | בדיקות אינטגרציה לשרת מול שרת אמיתי בזיכרון |
+| `src/ClubIt.Mobile.Core` | לקוח API ו-ViewModels לכל המסכים, ללא תלות ב-MAUI (ניתן לבדיקה) |
+| `src/ClubIt.Mobile` | אפליקציית ‎.NET MAUI לאנדרואיד ו-iOS, בעברית וב-RTL |
+| `tests/ClubIt.Tests` | בדיקות אינטגרציה לשרת ול-ViewModels מול שרת אמיתי בזיכרון |
 
-האפליקציה מדברת רק עם ה-API (שיתוף קופונים והטבות בקניון), ולא ישירות עם מסד הנתונים.
+האפליקציה מדברת רק עם ה-API, ולא ישירות עם מסד הנתונים.
 
 ## דרישות
 
 - .NET SDK 10
 - PostgreSQL 16 (או Docker)
-- לאפליקציה: JDK 17 ו-Gradle (ה-workflow `Club it app` בונה אותה בענן)
+- לאפליקציה: ה-workload של MAUI (`dotnet workload install maui`). כדי לבנות ל-iOS צריך Mac.
 
 ## הרצת השרת
 
@@ -57,6 +58,16 @@ Database__Provider=Sqlite ConnectionStrings__ClubIt="Data Source=clubit.db" dotn
 
 השרת לא יעלה אם מפתח ה-JWT חסר או קצר מדי.
 
+## הרצת האפליקציה
+
+```bash
+dotnet build src/ClubIt.Mobile -f net10.0-android -t:Run   # אמולטור אנדרואיד
+dotnet build src/ClubIt.Mobile -f net10.0-ios -t:Run       # סימולטור iOS (ב-Mac)
+```
+
+בגרסת Debug האפליקציה פונה לשרת שרץ על מחשב הפיתוח (`10.0.2.2:5136` באמולטור אנדרואיד, `localhost:5136` ב-iOS).
+בכל גרסה אפשר לשנות את כתובת השרת במסך הכניסה ("הגדרות שרת"). כתובת ברירת מחדל קובעים בבנייה עם `-p:ClubItApiUrl=...`.
+
 ## העלאה לאוויר
 
 השרת רץ בחינם על [Render](https://render.com), ומסד הנתונים על [Neon](https://neon.com).
@@ -68,14 +79,37 @@ Database__Provider=Sqlite ConnectionStrings__ClubIt="Data Source=clubit.db" dotn
 
 השרת החינמי נכבה אחרי כרבע שעה בלי שימוש, והבקשה הראשונה אחרי זה מעירה אותו תוך כדקה. האפליקציה מחכה עד 90 שניות.
 
-## אפליקציית ההטבות
+### כניסה עם Google (אפליקציית MAUI והשרת)
 
-בתיקייה `android/` יש אפליקציית אנדרואיד קטנה שמציגה את עמוד ההטבות של Club it, עם כל ההטבות בתוכה (כאל, הייטקזון ופועלים וונדר). היא לא צריכה חשבון או כניסה, ובחירת המועדונים נשמרת בכל טלפון בנפרד. שרת נדרש רק לשיתוף קופונים ולהטבות בקניון.
+במסך הכניסה של אפליקציית ה-MAUI יש כפתור "המשך עם Google" בנוסף לאימייל וסיסמה. הטלפון מציג את בורר החשבונות של אנדרואיד (Credential Manager), מקבל ID token של Google ושולח אותו ל-`POST /api/auth/google`. השרת מאמת אותו מול Google, ומחזיר JWT של Club it כמו בהתחברות רגילה. מי שכבר רשומה עם אותו מייל נכנסת לאותו חשבון; מי שחדשה ממלאת קודם שם משק בית או קוד הצטרפות בטופס ההרשמה ואז לוחצת על Google.
+(אפליקציית ההטבות שבתיקייה `android/` נשארת בלי חשבונות, ולכן אין בה כניסה.)
+
+הגדרות חד-פעמיות (לא בקוד):
+1. **Google Cloud Console** ← APIs & Services ← OAuth consent screen: שם, מייל תמיכה, ו-Publish app.
+2. Credentials ← Create credentials ← OAuth client ID ← **Web application**. לא צריך redirect URI. שומרים את ה-**Client ID**.
+3. באותו פרויקט: Create credentials ← OAuth client ID ← **Android**: Package name `com.clubit.app`, ו-**SHA-1** של מפתח החתימה של ה-APK. צריך מפתח קבוע (הסודות `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`), אחרת כל בנייה נחתמת במפתח אחר והכניסה תיכשל. את ה-SHA-1: `keytool -list -v -keystore <הקובץ> -alias <ה-alias>`.
+4. **Render** ← השירות clubit-api ← Environment: `Google__ClientId` = ה-Client ID מסעיף 2.
+5. **GitHub** ← Settings ← Secrets and variables ← Actions ← Variables: `GOOGLE_WEB_CLIENT_ID` = אותו Client ID. בלעדיו הכפתור מוסתר באפליקציה.
+
+### האפליקציה לטלפון
+
+ה-workflow `Android app` בונה APK בכל שינוי באפליקציה ב-`main` (וגם ידנית מ-Actions), ומפרסם אותו ב-Release בשם `android-latest`.
+בטלפון: נכנסים לדף ה-Release, מורידים את `ClubIt.apk` ופותחים אותו.
+
+הגדרות אופציונליות ב-Settings ← Secrets and variables ← Actions:
+
+| שם | סוג | מה עושה |
+|---|---|---|
+| `CLUBIT_API_URL` | Variable | כתובת השרת שתיכנס לאפליקציה כברירת מחדל |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` | Secrets | מפתח חתימה קבוע. בלעדיו כל גרסה נחתמת במפתח אחר, וכדי לעדכן צריך להסיר את הגרסה הקודמת |
+
+## אפליקציית ההטבות (בלי שרת)
+
+בתיקייה `android/` יש אפליקציית אנדרואיד קטנה שמציגה את עמוד ההטבות של Club it, עם כל ההטבות בתוכה (כאל, הייטקזון ופועלים וונדר). היא לא צריכה שרת, חשבון או כניסה, ובחירת המועדונים נשמרת בכל טלפון בנפרד.
 
 - **קישורים:** הטבה של כאל או הייטקזון עם דף משלה נפתחת ישר בדף ההטבה. שוברים דיגיטליים של כאל פותחים את אפליקציית כאל, והטבות פועלים וונדר פותחות את אפליקציית Wonder. אם האפליקציה לא מותקנת, נפתח עמוד המועדון בדפדפן.
 - **הקופונים שלי:** שוברים ותווים שכבר קנו, עם יתרה ותוקף. נשמרים רק בטלפון, ומופיעים בחיפוש לפי שם החנות.
 
-- **הטבות בקניון:** במסך החיפוש יש "אני בקניון". האפליקציה קוראת את המיקום פעם אחת (רק כשלוחצים, והוא לא נשמר), שואלת את השרת באיזה קניון זה ואילו חנויות יש בו (`GET /api/malls`, `POST /api/malls/nearby`, `GET /api/malls/{id}/stores`, ציבוריים), ומתאימה את שמות החנויות להטבות ולקופונים שבטלפון. הקניונים והסניפים נזרעים אוטומטית בעליית השרת (`MallSeeder`, נתוני OpenStreetMap).
 - **העמוד:** `android/app/src/main/assets/index.html`. כדי להוסיף מועדון או הטבות עורכים את `CLUBS` ו-`DATA` בקובץ הזה.
 - **בנייה:** ה-workflow `Club it app` בונה APK בכל שינוי ב-`android/` ומפרסם אותו ב-Release בשם `app-latest`.
 - **התקנה:** בטלפון נכנסים לדף ה-Release ומורידים את `ClubIt.apk`. האפליקציה נחתמת במפתח קבוע מ-`android/signing`, אז גרסה חדשה מותקנת מעל הקודמת ושומרת את הנתונים.
@@ -95,7 +129,8 @@ Database__Provider=Sqlite ConnectionStrings__ClubIt="Data Source=clubit.db" dotn
 dotnet test ClubIt.Backend.slnf
 ```
 
-הבדיקות מריצות את ה-API מול SQLite זמני, ומכסות הרשמה והצטרפות למשק בית, הרשאות בין משקי בית, חיפוש לפי שם, כינוי וסניף, תוקף, מיון, לשונית יציאות.
+`ClubIt.Backend.slnf` כולל את כל הפרויקטים חוץ מאפליקציית MAUI, כך שאפשר לבנות ולבדוק בלי ה-workload של MAUI.
+הבדיקות מריצות את ה-API מול SQLite זמני, ומכסות הרשמה והצטרפות למשק בית, הרשאות בין משקי בית, חיפוש לפי שם, כינוי וסניף, תוקף, מיון, לשונית יציאות, וה-ViewModels של האפליקציה.
 
 מיגרציה חדשה אחרי שינוי במודל:
 
