@@ -1,3 +1,4 @@
+using ClubIt.Domain.Common;
 using ClubIt.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,8 @@ namespace ClubIt.Infrastructure.Persistence.Seed;
 public static class MallSeeder
 {
     private sealed record SeedMall(string Name, string City, double Latitude, double Longitude, int RadiusMeters);
+
+    private sealed record SeedMerchant(string Name, int CategoryId, string[] Aliases);
 
     private sealed record SeedBranch(string Mall, string City, string Merchant, string Name, double Latitude, double Longitude);
 
@@ -56,6 +59,15 @@ public static class MallSeeder
         new("קניון ערד", "ערד", 31.25981, 35.20897, 210),
         new("קניון G יקנעם", "יקנעם", 32.65965, 35.10518, 230),
         new("קניון פסגת זכרון", "זכרון יעקב", 32.56850, 34.95502, 200),
+    ];
+
+    /// <summary>
+    /// Shop chains that have benefits in the Club it page but were not in the catalog. Added when missing
+    /// (matched by name), so that their branches in the malls can be listed.
+    /// </summary>
+    private static readonly SeedMerchant[] ExtraMerchants =
+    [
+//MERCHANTS//
     ];
 
     /// <summary>
@@ -114,6 +126,7 @@ public static class MallSeeder
         new("קניון G יקנעם", "יקנעם", "קסטרו", "קסטרו G יקנעם", 32.65979, 35.10502),
         new("קניון פסגת זכרון", "זכרון יעקב", "שופרסל", "שופרסל פסגת זכרון", 32.56848, 34.95505),
         new("קניון פסגת זכרון", "זכרון יעקב", "סופר-פארם", "סופר-פארם פסגת זכרון", 32.56846, 34.95482),
+//BRANCHES//
     ];
 
     public static async Task SeedAsync(AppDbContext db, CancellationToken cancellationToken = default)
@@ -136,7 +149,26 @@ public static class MallSeeder
             await db.SaveChangesAsync(cancellationToken);
         }
 
+        await SeedMerchantsAsync(db, cancellationToken);
         await SeedBranchesAsync(db, cancellationToken);
+    }
+
+    private static async Task SeedMerchantsAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var names = (await db.Merchants.AsNoTracking().Select(m => m.NormalizedName).ToListAsync(cancellationToken)).ToHashSet();
+        var missing = ExtraMerchants.Where(m => !names.Contains(NameNormalizer.Normalize(m.Name))).ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        db.Merchants.AddRange(missing.Select(m => new Merchant
+        {
+            Name = m.Name,
+            CategoryId = m.CategoryId,
+            Aliases = m.Aliases.Select(a => new MerchantAlias { Alias = a }).ToList()
+        }));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task SeedBranchesAsync(AppDbContext db, CancellationToken cancellationToken)
