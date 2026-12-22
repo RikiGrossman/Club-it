@@ -117,6 +117,9 @@ public partial class ClubSettingsViewModel(
     private Task ManageMerchantsAsync() => navigation.GoToAsync(Routes.Merchants);
 
     [RelayCommand]
+    private Task OpenMallsAsync() => navigation.GoToAsync(Routes.Malls);
+
+    [RelayCommand]
     private Task OpenTermsAsync() => navigation.GoToAsync(Routes.Terms);
 
     [RelayCommand]

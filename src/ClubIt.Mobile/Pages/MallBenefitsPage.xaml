@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:ClubIt.Mobile.Core.ViewModels;assembly=ClubIt.Mobile.Core"
+             xmlns:malls="clr-namespace:ClubIt.Contracts.Malls;assembly=ClubIt.Contracts"
+             xmlns:pages="clr-namespace:ClubIt.Mobile.Pages"
+             x:Class="ClubIt.Mobile.Pages.MallBenefitsPage"
+             x:DataType="vm:MallBenefitsViewModel"
+             Title="הטבות בקניון">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,12,16,0">
+        <VerticalStackLayout Spacing="8">
+            <Label Text="הטבות בקניון" Style="{StaticResource PageTitle}" />
+            <Picker ItemsSource="{Binding Malls}" SelectedItem="{Binding SelectedMall}"
+                    ItemDisplayBinding="{Binding Name, x:DataType=malls:MallDto}" Title="בחירת קניון" />
+            <Label Text="{Binding StatusText}" Style="{StaticResource Caption}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasError}" Style="{StaticResource ErrorText}" />
+        </VerticalStackLayout>
+
+        <RefreshView Grid.Row="1" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}" Margin="0,8,0,0">
+            <CollectionView ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None">
+                <CollectionView.GroupHeaderTemplate>
+                    <DataTemplate x:DataType="vm:MallBranchGroup">
+                        <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" Margin="0,8,0,4" />
+                    </DataTemplate>
+                </CollectionView.GroupHeaderTemplate>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BenefitItemViewModel">
+                        <pages:BenefitItemTemplate>
+                            <pages:BenefitItemTemplate.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding OpenBenefitCommand, Source={RelativeSource AncestorType={x:Type vm:MallBenefitsViewModel}}, x:DataType=vm:MallBenefitsViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            </pages:BenefitItemTemplate.GestureRecognizers>
+                        </pages:BenefitItemTemplate>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Mandatory notice from the server: user-entered information, not a commitment. -->
+        <Label Grid.Row="2" Text="{Binding Disclaimer}" Style="{StaticResource Caption}" Margin="0,8,0,12"
+               IsVisible="{Binding Disclaimer, Converter={StaticResource IsNotEmpty}}" />
+    </Grid>
+</ContentPage>
