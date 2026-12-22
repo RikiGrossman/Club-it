@@ -67,7 +67,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Button Text="הטבות בקניון" Command="{Binding OpenMallsCommand}" Style="{StaticResource SecondaryButton}" />
             <Button Text="הוספת הטבה" Command="{Binding AddBenefitCommand}" Style="{StaticResource SecondaryButton}" />
             <Button Text="ניהול רשתות וסניפים" Command="{Binding ManageMerchantsCommand}" Style="{StaticResource SecondaryButton}" />
             <Button Text="תנאי שימוש ומדיניות פרטיות" Command="{Binding OpenTermsCommand}" Style="{StaticResource SecondaryButton}" />

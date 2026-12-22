@@ -93,11 +93,6 @@ public partial class HomePage : ContentPage, IHomeHost
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
 }
 
-public class HomeFunPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
-{
-	protected override string View => "fun";
-}
-
 public class HomeMinePage(IClubItApi api, ISessionStore session) : HomePage(api, session)
 {
 	protected override string View => "mine";

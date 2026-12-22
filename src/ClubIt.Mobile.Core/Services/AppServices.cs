@@ -48,7 +48,6 @@ public static class Routes
     public const string BenefitEdit = "benefit-edit";
     public const string Merchants = "merchants";
     public const string Terms = "terms";
-    public const string Malls = "malls";
 
     public const string IdParameter = "id";
 }
