@@ -7,7 +7,6 @@
       "src\\ClubIt.Application\\ClubIt.Application.csproj",
       "src\\ClubIt.Infrastructure\\ClubIt.Infrastructure.csproj",
       "src\\ClubIt.Api\\ClubIt.Api.csproj",
-      "src\\ClubIt.Mobile.Core\\ClubIt.Mobile.Core.csproj",
       "tests\\ClubIt.Tests\\ClubIt.Tests.csproj"
     ]
   }
