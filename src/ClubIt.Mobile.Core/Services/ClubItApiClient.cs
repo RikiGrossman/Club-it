@@ -53,23 +53,43 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
     public Task ReplaceWalletAsync(JsonElement data, CancellationToken cancellationToken = default) =>
         SendAsync<object?>(HttpMethod.Put, "api/wallet", new ReplaceWalletRequest(data), cancellationToken);
 
-    public async Task<(int Status, string Text)> ShareCallAsync(
+    public Task<(int Status, string Text)> ShareCallAsync(
         string method, string path, string? shareToken, string? body, CancellationToken cancellationToken = default)
     {
         // Only the sharing endpoints, with no query string and no way out of that path.
         if (!System.Text.RegularExpressions.Regex.IsMatch(path ?? "", "^/api/share(/[a-z]+)?$")
             || method is not ("GET" or "POST" or "PUT" or "DELETE"))
         {
-            return (0, "");
+            return Task.FromResult((0, ""));
         }
 
+        return RawCallAsync(method, path!, shareToken, body, cancellationToken);
+    }
+
+    public Task<(int Status, string Text)> MallCallAsync(
+        string method, string path, string? body, CancellationToken cancellationToken = default)
+    {
+        // Only the public mall endpoints; the position goes in the POST body, never in the address.
+        var allowed = (method, path) switch
+        {
+            ("GET", "/api/malls") => true,
+            ("POST", "/api/malls/nearby") => true,
+            ("GET", var p) when p is not null && System.Text.RegularExpressions.Regex.IsMatch(p, @"^/api/malls/\d{1,9}/stores$") => true,
+            _ => false
+        };
+        return allowed ? RawCallAsync(method, path, null, body, cancellationToken) : Task.FromResult((0, ""));
+    }
+
+    private async Task<(int Status, string Text)> RawCallAsync(
+        string method, string path, string? shareToken, string? body, CancellationToken cancellationToken)
+    {
         var baseAddress = server?.BaseAddress ?? http.BaseAddress;
         if (baseAddress is null)
         {
             return (0, "");
         }
 
-        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(baseAddress, path!.TrimStart('/')));
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(baseAddress, path.TrimStart('/')));
         if (!string.IsNullOrEmpty(shareToken))
         {
             request.Headers.Add("X-Share-Token", shareToken);

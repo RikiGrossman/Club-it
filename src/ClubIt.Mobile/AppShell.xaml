@@ -20,7 +20,7 @@
             <ShellContent ContentTemplate="{DataTemplate pages:HomePage}" />
         </Tab>
         <Tab Title="בקניון" Route="malls" Icon="tab_mall.png">
-            <ShellContent ContentTemplate="{DataTemplate pages:MallBenefitsPage}" />
+            <ShellContent ContentTemplate="{DataTemplate pages:HomeMallPage}" />
         </Tab>
         <Tab Title="הקופונים שלי" Route="mine" Icon="tab_ticket.png">
             <ShellContent ContentTemplate="{DataTemplate pages:HomeMinePage}" />
