@@ -17,7 +17,7 @@ public partial class BenefitDetailsViewModel(
     [ObservableProperty]
     [NotifyPropertyChangedFor(
         nameof(HasBenefit), nameof(ValueText), nameof(ValidityText), nameof(BranchesText),
-        nameof(TypeText), nameof(CanRedeem), nameof(CanEdit))]
+        nameof(TypeText), nameof(CanRedeem), nameof(CanEdit), nameof(TermsText), nameof(CanOpenTerms), nameof(UpdatedText))]
     public partial BenefitDto? Benefit { get; set; }
 
     public bool HasBenefit => Benefit is not null;
@@ -29,9 +29,33 @@ public partial class BenefitDetailsViewModel(
         : BenefitFormatter.ValidityText(Benefit, DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
     public bool CanRedeem => !string.IsNullOrWhiteSpace(Benefit?.RedeemUrl);
     public bool CanEdit => Benefit?.CanEdit == true;
+    public bool CanOpenTerms => !string.IsNullOrWhiteSpace(Benefit?.TermsUrl);
+
+    /// <summary>The benefit's conditions, or an explicit note that none were entered.</summary>
+    public string TermsText => Benefit?.Terms is { } terms && !string.IsNullOrWhiteSpace(terms)
+        ? terms
+        : "תנאים לא הוזנו. ההטבה כפופה לתנאי המועדון, יש לוודא אותם מול המועדון.";
+
+    public string UpdatedText => Benefit is null || Benefit.UpdatedAtUtc == default
+        ? string.Empty
+        : $"עודכן לאחרונה: {Benefit.UpdatedAtUtc.ToLocalTime():dd/MM/yyyy}";
 
     public async Task LoadAsync(int id) =>
         await RunAsync(async () => Benefit = await api.GetBenefitAsync(id));
+
+    [RelayCommand]
+    private async Task OpenTermsAsync()
+    {
+        if (Benefit?.TermsUrl is not { } url)
+        {
+            return;
+        }
+
+        if (!await launcher.OpenAsync(url))
+        {
+            await dialogs.AlertAsync("לא ניתן לפתוח את הקישור", url);
+        }
+    }
 
     [RelayCommand]
     private async Task RedeemAsync()

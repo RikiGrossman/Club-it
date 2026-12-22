@@ -113,6 +113,10 @@ public class MerchantService(IAppDbContext db)
         {
             errors.Add(nameof(request.Longitude), "קו אורך לא תקין.");
         }
+        if (request.MallId is { } mallId && !await db.Malls.AnyAsync(m => m.Id == mallId, cancellationToken))
+        {
+            errors.Add(nameof(request.MallId), "הקניון לא נמצא.");
+        }
         errors.ThrowIfAny();
 
         var branch = new Branch
@@ -122,7 +126,8 @@ public class MerchantService(IAppDbContext db)
             City = request.City?.Trim(),
             Address = request.Address?.Trim(),
             Latitude = request.Latitude,
-            Longitude = request.Longitude
+            Longitude = request.Longitude,
+            MallId = request.MallId
         };
 
         db.Branches.Add(branch);

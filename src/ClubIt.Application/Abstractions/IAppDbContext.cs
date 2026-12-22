@@ -10,6 +10,7 @@ public interface IAppDbContext
     DbSet<Merchant> Merchants { get; }
     DbSet<MerchantAlias> MerchantAliases { get; }
     DbSet<Branch> Branches { get; }
+    DbSet<Mall> Malls { get; }
     DbSet<Benefit> Benefits { get; }
     DbSet<BenefitBranch> BenefitBranches { get; }
     DbSet<Household> Households { get; }

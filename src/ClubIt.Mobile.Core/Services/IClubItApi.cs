@@ -3,6 +3,7 @@ using ClubIt.Contracts.Benefits;
 using ClubIt.Contracts.Categories;
 using ClubIt.Contracts.Clubs;
 using ClubIt.Contracts.Households;
+using ClubIt.Contracts.Malls;
 using ClubIt.Contracts.Merchants;
 using ClubIt.Contracts.Wallet;
 
@@ -42,6 +43,11 @@ public interface IClubItApi
     Task<BenefitDto> CreateBenefitAsync(SaveBenefitRequest request, CancellationToken cancellationToken = default);
     Task<BenefitDto> UpdateBenefitAsync(int id, SaveBenefitRequest request, CancellationToken cancellationToken = default);
     Task DeleteBenefitAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MallDto>> GetMallsAsync(CancellationToken cancellationToken = default);
+    /// <summary>Malls whose area contains the position, nearest first. The server does not store the position.</summary>
+    Task<IReadOnlyList<MallDto>> GetNearbyMallsAsync(double latitude, double longitude, CancellationToken cancellationToken = default);
+    Task<MallBenefitsDto> GetMallBenefitsAsync(int mallId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<MerchantDto>> SearchMerchantsAsync(string? query, CancellationToken cancellationToken = default);
     Task<MerchantDto> CreateMerchantAsync(CreateMerchantRequest request, CancellationToken cancellationToken = default);

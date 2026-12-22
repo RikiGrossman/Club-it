@@ -28,6 +28,17 @@ public interface IUrlLauncher
     Task<bool> OpenAsync(string url);
 }
 
+public enum LocationStatus { Ok, PermissionDenied, Unavailable }
+
+/// <summary>A one-off position reading. <see cref="Latitude"/> and <see cref="Longitude"/> are meaningful only when <see cref="Status"/> is Ok.</summary>
+public record LocationResult(LocationStatus Status, double Latitude = 0, double Longitude = 0);
+
+/// <summary>The phone's position, read only while the app is in use and never stored.</summary>
+public interface IDeviceLocation
+{
+    Task<LocationResult> GetCurrentAsync();
+}
+
 public static class Routes
 {
     public const string Login = "//login";
@@ -37,6 +48,7 @@ public static class Routes
     public const string BenefitEdit = "benefit-edit";
     public const string Merchants = "merchants";
     public const string Terms = "terms";
+    public const string Malls = "malls";
 
     public const string IdParameter = "id";
 }

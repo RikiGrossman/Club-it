@@ -14,6 +14,8 @@ internal class BenefitConfiguration : IEntityTypeConfiguration<Benefit>
         builder.Property(b => b.Value).HasPrecision(10, 2);
         builder.Property(b => b.RedeemUrl).HasMaxLength(1000);
         builder.Property(b => b.Notes).HasMaxLength(2000);
+        builder.Property(b => b.Terms).HasMaxLength(2000);
+        builder.Property(b => b.TermsUrl).HasMaxLength(1000);
 
         builder.HasOne(b => b.Club)
             .WithMany(c => c.Benefits)

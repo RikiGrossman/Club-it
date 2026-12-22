@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using ClubIt.Mobile.Core.Services;
 using ClubIt.Mobile.Core.ViewModels;
 using ClubIt.Tests.Infrastructure;
@@ -143,6 +144,8 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         vm.Title = "כרטיס ב-₪29";
         vm.SelectedBenefitType = vm.BenefitTypes.Single(t => t.Value == ClubIt.Contracts.BenefitType.DiscountedTicket);
         vm.ValueText = "29";
+        vm.Terms = "בימי חול בלבד";
+        vm.TermsUrl = "https://www.example.com/terms";
         vm.AllBranches = false;
         Assert.Equal("יש לבחור לפחות סניף אחד, או לסמן \"בכל הסניפים\".", vm.BuildRequestWithError().Error);
         vm.Branches.Single(b => b.Item.Id == CinemaCityGlilot).IsSelected = true;
@@ -156,17 +159,54 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         var saved = Assert.Single(await api.GetEntertainmentBenefitsAsync(null));
         Assert.Equal("כרטיס ב-₪29", saved.Title);
         Assert.Equal([CinemaCityGlilot], saved.Branches.Select(b => b.Id));
+        Assert.Equal("בימי חול בלבד", saved.Terms);
+        Assert.Equal("https://www.example.com/terms", saved.TermsUrl);
 
         var edit = new BenefitEditViewModel(api, Navigation, Dialogs, TimeProvider.System);
         await edit.LoadAsync(saved.Id);
         Assert.True(edit.IsEditMode);
         Assert.Equal("סינמה סיטי", edit.MerchantQuery);
         Assert.True(edit.Branches.Single(b => b.Item.Id == CinemaCityGlilot).IsSelected);
+        Assert.Equal("בימי חול בלבד", edit.Terms);
 
         edit.Title = "כרטיס ב-₪27";
         await edit.SaveCommand.ExecuteAsync(null);
         Assert.Equal(1, Navigation.BackCount);
-        Assert.Equal("כרטיס ב-₪27", (await api.GetBenefitAsync(saved.Id)).Title);
+        var updated = await api.GetBenefitAsync(saved.Id);
+        Assert.Equal("כרטיס ב-₪27", updated.Title);
+        Assert.Equal("בימי חול בלבד", updated.Terms);
+    }
+
+    [Fact]
+    public async Task Mall_view_model_detects_the_mall_and_lists_benefits_with_the_disclaimer()
+    {
+        var api = await SignedInApiAsync();
+        await api.UpdateHouseholdClubsAsync([Max]);
+
+        var (admin, _) = await RegisterAsync();
+        var created = await admin.PostAsJsonAsync("/api/malls",
+            new ClubIt.Contracts.Malls.CreateMallRequest($"קניון {Guid.NewGuid():N}", null, null, 31.5, 34.9, 300), Json);
+        var mall = (await created.Content.ReadFromJsonAsync<ClubIt.Contracts.Malls.MallDto>(Json))!;
+        await api.CreateBranchAsync(Shufersal, new ClubIt.Contracts.Merchants.CreateBranchRequest("סניף הקניון", null, null, null, null, mall.Id));
+        await api.CreateBenefitAsync(NewBenefit(Max, Shufersal));
+
+        var inside = new MallBenefitsViewModel(api, new FakeLocation(new LocationResult(LocationStatus.Ok, 31.5, 34.9)), Navigation, TimeProvider.System);
+        await inside.LoadAsync();
+        Assert.Null(inside.ErrorMessage);
+        Assert.Equal(mall.Id, inside.SelectedMall?.Id);
+        var group = Assert.Single(inside.Groups);
+        Assert.Single(group);
+        Assert.False(string.IsNullOrWhiteSpace(inside.Disclaimer));
+
+        var denied = new MallBenefitsViewModel(api, new FakeLocation(new LocationResult(LocationStatus.PermissionDenied)), Navigation, TimeProvider.System);
+        await denied.LoadAsync();
+        Assert.Null(denied.SelectedMall);
+        Assert.Empty(denied.Groups);
+        Assert.Contains("הרשאת מיקום", denied.StatusText);
+
+        // Picking the mall by hand shows the same list.
+        await denied.SelectMallCommand.ExecuteAsync(denied.Malls.Single(m => m.Id == mall.Id));
+        Assert.Single(denied.Groups);
     }
 
     private sealed class StuckGoogle : IGoogleSignIn

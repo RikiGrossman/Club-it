@@ -69,3 +69,8 @@ public class FakeLauncher : IUrlLauncher
         return Task.FromResult(true);
     }
 }
+
+public class FakeLocation(LocationResult result) : IDeviceLocation
+{
+    public Task<LocationResult> GetCurrentAsync() => Task.FromResult(result);
+}

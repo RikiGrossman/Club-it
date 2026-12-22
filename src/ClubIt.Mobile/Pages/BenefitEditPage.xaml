@@ -95,6 +95,13 @@
             <Label Text="קישור למימוש" Style="{StaticResource FieldLabel}" />
             <Entry Text="{Binding RedeemUrl}" Keyboard="Url" Placeholder="https://..." FlowDirection="LeftToRight" />
 
+            <Label Text="תנאי ההטבה" Style="{StaticResource FieldLabel}" />
+            <Editor Text="{Binding Terms}" AutoSize="TextChanges" MaxLength="2000"
+                    Placeholder="למשל: בקנייה מעל 200 ₪, לא מצטבר עם מבצעים אחרים" />
+
+            <Label Text="קישור לתקנון המועדון" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding TermsUrl}" Keyboard="Url" Placeholder="https://..." FlowDirection="LeftToRight" />
+
             <Label Text="הערות" Style="{StaticResource FieldLabel}" />
             <Editor Text="{Binding Notes}" AutoSize="TextChanges" MaxLength="2000" />
 

@@ -19,5 +19,7 @@ public static class DatabaseInitializer
         {
             await db.Database.EnsureCreatedAsync(cancellationToken);
         }
+
+        await Seed.MallSeeder.SeedAsync(db, cancellationToken);
     }
 }

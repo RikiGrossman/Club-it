@@ -22,7 +22,10 @@ public record BenefitDto(
     IReadOnlyList<BranchDto> Branches,
     string? RedeemUrl,
     string? Notes,
-    bool CanEdit);
+    bool CanEdit,
+    string? Terms = null,
+    string? TermsUrl = null,
+    DateTime UpdatedAtUtc = default);
 
 /// <summary>Used for both create and update.</summary>
 public record SaveBenefitRequest(
@@ -37,4 +40,6 @@ public record SaveBenefitRequest(
     bool AllBranches,
     IReadOnlyList<int>? BranchIds,
     string? RedeemUrl,
-    string? Notes);
+    string? Notes,
+    string? Terms = null,
+    string? TermsUrl = null);

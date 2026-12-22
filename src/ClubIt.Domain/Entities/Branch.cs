@@ -14,5 +14,9 @@ public class Branch
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
 
+    /// <summary>The mall this branch is in, if any.</summary>
+    public int? MallId { get; set; }
+    public Mall? Mall { get; set; }
+
     public ICollection<BenefitBranch> Benefits { get; set; } = new List<BenefitBranch>();
 }

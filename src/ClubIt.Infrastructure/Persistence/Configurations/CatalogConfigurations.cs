@@ -68,5 +68,20 @@ internal class BranchConfiguration : IEntityTypeConfiguration<Branch>
             .WithMany(m => m.Branches)
             .HasForeignKey(b => b.MerchantId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(b => b.Mall)
+            .WithMany(m => m.Branches)
+            .HasForeignKey(b => b.MallId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal class MallConfiguration : IEntityTypeConfiguration<Mall>
+{
+    public void Configure(EntityTypeBuilder<Mall> builder)
+    {
+        builder.Property(m => m.Name).HasMaxLength(150).IsRequired();
+        builder.Property(m => m.City).HasMaxLength(100);
+        builder.Property(m => m.Address).HasMaxLength(250);
     }
 }

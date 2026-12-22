@@ -77,6 +77,12 @@ public partial class BenefitEditViewModel(
     [ObservableProperty]
     public partial string Notes { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial string Terms { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string TermsUrl { get; set; } = string.Empty;
+
     public bool IsEditMode => BenefitId is not null;
     public string PageTitle => IsEditMode ? "עריכת הטבה" : "הוספת הטבה";
     public bool HasMerchant => SelectedMerchant is not null;
@@ -283,7 +289,9 @@ public partial class BenefitEditViewModel(
             AllBranches,
             AllBranches ? null : Branches.Where(b => b.IsSelected).Select(b => b.Item.Id).ToList(),
             NullIfEmpty(RedeemUrl),
-            NullIfEmpty(Notes));
+            NullIfEmpty(Notes),
+            NullIfEmpty(Terms),
+            NullIfEmpty(TermsUrl));
     }
 
     private void Populate(BenefitDto benefit)
@@ -301,6 +309,8 @@ public partial class BenefitEditViewModel(
         AllBranches = benefit.AllBranches;
         RedeemUrl = benefit.RedeemUrl ?? string.Empty;
         Notes = benefit.Notes ?? string.Empty;
+        Terms = benefit.Terms ?? string.Empty;
+        TermsUrl = benefit.TermsUrl ?? string.Empty;
 
         Branches.Clear();
         foreach (var branch in benefit.Branches)
@@ -325,6 +335,8 @@ public partial class BenefitEditViewModel(
         AllBranches = true;
         RedeemUrl = string.Empty;
         Notes = string.Empty;
+        Terms = string.Empty;
+        TermsUrl = string.Empty;
         ErrorMessage = null;
     }
 

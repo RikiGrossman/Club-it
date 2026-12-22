@@ -9,6 +9,7 @@ using ClubIt.Contracts.Benefits;
 using ClubIt.Contracts.Categories;
 using ClubIt.Contracts.Clubs;
 using ClubIt.Contracts.Households;
+using ClubIt.Contracts.Malls;
 using ClubIt.Contracts.Merchants;
 using ClubIt.Contracts.Wallet;
 
@@ -120,6 +121,15 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
     public Task<IReadOnlyList<BenefitDto>> GetEntertainmentBenefitsAsync(int? clubId, CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<BenefitDto>>(
             HttpMethod.Get, clubId is { } id ? $"api/benefits/entertainment?clubId={id}" : "api/benefits/entertainment", null, cancellationToken);
+
+    public Task<IReadOnlyList<MallDto>> GetMallsAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<MallDto>>(HttpMethod.Get, "api/malls", null, cancellationToken);
+
+    public Task<IReadOnlyList<MallDto>> GetNearbyMallsAsync(double latitude, double longitude, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<MallDto>>(HttpMethod.Post, "api/malls/nearby", new NearbyMallsRequest(latitude, longitude), cancellationToken);
+
+    public Task<MallBenefitsDto> GetMallBenefitsAsync(int mallId, CancellationToken cancellationToken = default) =>
+        SendAsync<MallBenefitsDto>(HttpMethod.Get, $"api/malls/{mallId}/benefits", null, cancellationToken);
 
     public Task<BenefitDto> GetBenefitAsync(int id, CancellationToken cancellationToken = default) =>
         SendAsync<BenefitDto>(HttpMethod.Get, $"api/benefits/{id}", null, cancellationToken);

@@ -19,6 +19,7 @@ public static class MauiProgram
 		services.AddSingleton<INavigationService, ShellNavigationService>();
 		services.AddSingleton<IDialogService, DialogService>();
 		services.AddSingleton<IUrlLauncher, UrlLauncher>();
+		services.AddSingleton<IDeviceLocation, DeviceLocation>();
 		services.AddSingleton<IClipboardService, ClipboardService>();
 		services.AddSingleton<IServerSettings, PreferencesServerSettings>();
 		services.AddSingleton(sp => new ClubItApiClient(
@@ -38,6 +39,7 @@ public static class MauiProgram
 		services.AddTransient<BenefitEditViewModel>();
 		services.AddTransient<ClubSettingsViewModel>();
 		services.AddTransient<MerchantsViewModel>();
+		services.AddTransient<MallBenefitsViewModel>();
 
 		services.AddTransient<LoginPage>();
 		services.AddTransient<HomePage>();
@@ -50,6 +52,7 @@ public static class MauiProgram
 		services.AddTransient<BenefitEditPage>();
 		services.AddTransient<ClubSettingsPage>();
 		services.AddTransient<MerchantsPage>();
+		services.AddTransient<MallBenefitsPage>();
 		services.AddTransient<TermsPage>();
 
 		services.AddSingleton<AppShell>();

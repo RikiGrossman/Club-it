@@ -42,6 +42,11 @@
                     <Label Text="קטגוריה" Style="{StaticResource FieldLabel}" />
                     <Label Text="{Binding Benefit.CategoryName}" />
 
+                    <Label Text="תנאי ההטבה" Style="{StaticResource FieldLabel}" />
+                    <Label Text="{Binding TermsText}" />
+                    <Button Text="לתקנון המועדון" Command="{Binding OpenTermsCommand}" IsVisible="{Binding CanOpenTerms}" Style="{StaticResource SecondaryButton}" />
+                    <Label Text="{Binding UpdatedText}" Style="{StaticResource Caption}" />
+
                     <Label Text="הערות" Style="{StaticResource FieldLabel}" IsVisible="{Binding Benefit.Notes, Converter={StaticResource IsNotEmpty}}" />
                     <Label Text="{Binding Benefit.Notes}" IsVisible="{Binding Benefit.Notes, Converter={StaticResource IsNotEmpty}}" />
                 </VerticalStackLayout>

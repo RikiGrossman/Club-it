@@ -10,6 +10,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>המיקום משמש רק לזיהוי הקניון שבו אתם נמצאים ולהצגת ההטבות שלכם בו. הוא לא נשמר.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIDeviceFamily</key>

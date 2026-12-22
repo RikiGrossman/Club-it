@@ -62,6 +62,14 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("Terms")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("TermsUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -128,6 +136,9 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision");
 
+                    b.Property<int?>("MallId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("MerchantId")
                         .HasColumnType("integer");
 
@@ -137,6 +148,8 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(150)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MallId");
 
                     b.HasIndex("MerchantId");
 
@@ -411,6 +424,41 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClubId");
 
                     b.ToTable("HouseholdClubs");
+                });
+
+            modelBuilder.Entity("ClubIt.Domain.Entities.Mall", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("RadiusMeters")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Malls");
                 });
 
             modelBuilder.Entity("ClubIt.Domain.Entities.Merchant", b =>
@@ -1118,11 +1166,18 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ClubIt.Domain.Entities.Branch", b =>
                 {
+                    b.HasOne("ClubIt.Domain.Entities.Mall", "Mall")
+                        .WithMany("Branches")
+                        .HasForeignKey("MallId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ClubIt.Domain.Entities.Merchant", "Merchant")
                         .WithMany("Branches")
                         .HasForeignKey("MerchantId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Mall");
 
                     b.Navigation("Merchant");
                 });
@@ -1266,6 +1321,11 @@ namespace ClubIt.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ClubIt.Domain.Entities.Household", b =>
                 {
                     b.Navigation("Clubs");
+                });
+
+            modelBuilder.Entity("ClubIt.Domain.Entities.Mall", b =>
+                {
+                    b.Navigation("Branches");
                 });
 
             modelBuilder.Entity("ClubIt.Domain.Entities.Merchant", b =>
