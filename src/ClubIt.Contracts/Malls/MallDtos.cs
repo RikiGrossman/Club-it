@@ -17,14 +17,6 @@ public record MallDto(
 /// <summary>Sent in a request body, not in the URL, so the position does not end up in access logs.</summary>
 public record NearbyMallsRequest(double Latitude, double Longitude);
 
-public record CreateMallRequest(
-    string Name,
-    string? City,
-    string? Address,
-    double Latitude,
-    double Longitude,
-    int? RadiusMeters);
-
 /// <summary>A store in a mall by its merchant name and the other names it is known by, for matching against benefits kept on the phone.</summary>
 public record MallStoreDto(string Name, IReadOnlyList<string> Aliases);
 

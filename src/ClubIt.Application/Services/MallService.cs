@@ -9,8 +9,6 @@ namespace ClubIt.Application.Services;
 
 public class MallService(IAppDbContext db, BenefitService benefits)
 {
-    public const int MaxRadiusMeters = 2000;
-
     /// <summary>Shown with every mall benefits list. Benefits are user-entered information, not a commitment.</summary>
     public const string Disclaimer =
         "ההטבות מבוססות על מידע שהוזן באפליקציה ואינן מהוות התחייבות של Club it או של החנות. " +
@@ -76,41 +74,6 @@ public class MallService(IAppDbContext db, BenefitService benefits)
 
         var stores = merchants.Select(m => new MallStoreDto(m.Name, m.Aliases.OrderBy(a => a).ToList())).ToList();
         return new MallStoresDto(ToDto(mall, null), stores, Disclaimer);
-    }
-
-    public async Task<MallDto> CreateAsync(CreateMallRequest request, CancellationToken cancellationToken = default)
-    {
-        var errors = new ValidationErrors();
-        if (string.IsNullOrWhiteSpace(request.Name))
-        {
-            errors.Add(nameof(request.Name), "יש להזין שם קניון.");
-        }
-        if (request.Latitude is < -90 or > 90)
-        {
-            errors.Add(nameof(request.Latitude), "קו רוחב לא תקין.");
-        }
-        if (request.Longitude is < -180 or > 180)
-        {
-            errors.Add(nameof(request.Longitude), "קו אורך לא תקין.");
-        }
-        if (request.RadiusMeters is <= 0 or > MaxRadiusMeters)
-        {
-            errors.Add(nameof(request.RadiusMeters), $"רדיוס הקניון חייב להיות בין 1 ל-{MaxRadiusMeters} מטרים.");
-        }
-        errors.ThrowIfAny();
-
-        var mall = new Mall
-        {
-            Name = request.Name.Trim(),
-            City = request.City?.Trim(),
-            Address = request.Address?.Trim(),
-            Latitude = request.Latitude,
-            Longitude = request.Longitude,
-            RadiusMeters = request.RadiusMeters ?? Mall.DefaultRadiusMeters
-        };
-        db.Malls.Add(mall);
-        await db.SaveChangesAsync(cancellationToken);
-        return ToDto(mall, null);
     }
 
     private static MallDto ToDto(Mall m, double? distance) =>

@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using ClubIt.Contracts.Malls;
 using ClubIt.Contracts.Merchants;
+using ClubIt.Domain.Entities;
+using ClubIt.Infrastructure.Persistence;
 using ClubIt.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ClubIt.Tests.Api;
 
@@ -10,11 +13,15 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
 {
     private const double Lat = 32.0853, Lng = 34.7818;
 
-    private static async Task<MallDto> CreateMallAsync(HttpClient client, string name = "קניון בדיקה", int? radius = 300)
+    /// <summary>Malls cannot be created through the API, so the test puts one straight into the database.</summary>
+    private async Task<MallDto> CreateMallAsync(string name = "קניון בדיקה", int radius = 300)
     {
-        var response = await client.PostAsJsonAsync("/api/malls", new CreateMallRequest(name, "תל אביב", null, Lat, Lng, radius), Json);
-        await EnsureStatusAsync(response, HttpStatusCode.Created);
-        return (await response.Content.ReadFromJsonAsync<MallDto>(Json))!;
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var mall = new Mall { Name = name, City = "תל אביב", Latitude = Lat, Longitude = Lng, RadiusMeters = radius };
+        db.Malls.Add(mall);
+        await db.SaveChangesAsync();
+        return new MallDto(mall.Id, mall.Name, mall.City, null, Lat, Lng, radius, null);
     }
 
     private static async Task<BranchDto> CreateBranchInMallAsync(HttpClient client, int merchantId, int mallId)
@@ -33,31 +40,10 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
-    public async Task Mall_validation_rejects_bad_input()
-    {
-        var (client, _) = await RegisterAsync();
-
-        CreateMallRequest[] invalid =
-        [
-            new(" ", null, null, Lat, Lng, null),
-            new("קניון", null, null, 100, Lng, null),
-            new("קניון", null, null, Lat, 200, null),
-            new("קניון", null, null, Lat, Lng, 0),
-            new("קניון", null, null, Lat, Lng, 50_000)
-        ];
-
-        foreach (var request in invalid)
-        {
-            var response = await client.PostAsJsonAsync("/api/malls", request, Json);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        }
-    }
-
-    [Fact]
     public async Task Nearby_returns_only_malls_that_contain_the_position()
     {
         var (client, _) = await RegisterAsync();
-        var mall = await CreateMallAsync(client, $"קניון {Guid.NewGuid():N}");
+        var mall = await CreateMallAsync($"קניון {Guid.NewGuid():N}");
 
         var inside = await NearbyAsync(client, Lat + 0.001, Lng);
         var found = Assert.Single(inside, m => m.Id == mall.Id);
@@ -75,7 +61,7 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
     {
         var (client, _) = await RegisterAsync();
         await SetClubsAsync(client, Max);
-        var mall = await CreateMallAsync(client);
+        var mall = await CreateMallAsync();
         var withBenefit = await CreateBranchInMallAsync(client, Shufersal, mall.Id);
         await CreateBranchInMallAsync(client, RamiLevy, mall.Id);
 
@@ -99,7 +85,7 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
     {
         var (client, _) = await RegisterAsync();
         await SetClubsAsync(client, Max);
-        var mall = await CreateMallAsync(client);
+        var mall = await CreateMallAsync();
         await CreateBranchInMallAsync(client, Shufersal, mall.Id);
         await CreateBenefitAsync(client, NewBenefit(Max, Shufersal, allBranches: false, branchIds: [ShufersalAzrieli]));
 
@@ -166,7 +152,9 @@ public class MallTests(ClubItApiFactory factory) : ApiTestBase(factory)
 
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/malls/999999/stores")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/malls/{azrieli.Id}/benefits")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized,
-            (await anonymous.PostAsJsonAsync("/api/malls", new CreateMallRequest("קניון", null, null, 32, 34, null), Json)).StatusCode);
+        // There is no endpoint for adding a mall: they come from MallSeeder only.
+        var (user, _) = await RegisterAsync();
+        var create = await user.PostAsJsonAsync("/api/malls", new { name = "קניון מזויף", latitude = 32.0, longitude = 34.0 }, Json);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, create.StatusCode);
     }
 }
