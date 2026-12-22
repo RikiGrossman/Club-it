@@ -24,7 +24,7 @@ public interface IHomeHost
 /// per request, <c>{id, op, args}</c>; each gets one JSON answer back with the same <c>id</c>.
 /// Plain strings both ways, so nothing depends on the WebView's own serialization.
 /// </summary>
-public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host)
+public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host, IDeviceLocation? location = null)
 {
     /// <summary>Handles one message from the page. Returns the JSON answer, or null if the message was not understood.</summary>
     public async Task<string?> HandleAsync(string message, CancellationToken cancellationToken = default)
@@ -77,6 +77,33 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host)
                     answer["ok"] = true;
                     answer["status"] = status;
                     answer["text"] = text;
+                    break;
+
+                case "locate":
+                    // One position reading, only because the person pressed the button. It is not stored.
+                    var where = location is null
+                        ? new LocationResult(LocationStatus.Unavailable)
+                        : await location.GetCurrentAsync();
+                    answer["ok"] = true;
+                    answer["status"] = where.Status switch
+                    {
+                        LocationStatus.Ok => "ok",
+                        LocationStatus.PermissionDenied => "denied",
+                        _ => "unavailable"
+                    };
+                    answer["lat"] = where.Latitude;
+                    answer["lng"] = where.Longitude;
+                    break;
+
+                case "mall":
+                    var (mallStatus, mallText) = await api.MallCallAsync(
+                        args["method"]?.GetValue<string>() ?? "",
+                        args["path"]?.GetValue<string>() ?? "",
+                        args["body"]?.GetValue<string>(),
+                        cancellationToken);
+                    answer["ok"] = true;
+                    answer["status"] = mallStatus;
+                    answer["text"] = mallText;
                     break;
 
                 case "send-text":

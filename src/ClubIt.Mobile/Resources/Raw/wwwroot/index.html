@@ -142,6 +142,16 @@ h2{font-size:22px;margin:18px 0 6px}
     <div class="list" id="res"></div>
   </section>
 
+  <section class="view" id="v-mall" hidden>
+    <h2>הטבות בקניון</h2>
+    <p class="small">האפליקציה מזהה באיזה קניון אתם נמצאים ומראה את ההטבות מהמועדונים שלכם בחנויות שבו. המיקום נקרא פעם אחת, רק כשלוחצים על הכפתור, ואינו נשמר.</p>
+    <button class="btn" type="button" id="mall-find" style="width:100%;margin:8px 0">מצאו את הקניון שלי</button>
+    <select class="fld" id="mall-pick" aria-label="בחירת קניון"></select>
+    <p class="count" id="mall-status"></p>
+    <div class="list" id="mall-res"></div>
+    <p class="small" id="mall-note"></p>
+  </section>
+
   <section class="view" id="v-fun" hidden>
     <h2>בילויים</h2>
     <p class="small">הצגות, הופעות, אטרקציות, קולנוע וספא מהמועדונים שבחרת.</p>
@@ -247,6 +257,7 @@ h2{font-size:22px;margin:18px 0 6px}
 <h2>מדיניות פרטיות</h2>
 <h3>מה נאסף</h3>
 <ul><li>חשבון: אימייל, סיסמה (נשמרת בצורה מוצפנת ולא כטקסט גלוי), שם להצגה, שם משק הבית וקוד ההצטרפות. בכניסה עם Google נקלטים האימייל והשם מחשבון Google שלך.</li><li>נתוני שימוש שהזנת: המועדונים שבחרת, ההטבות והרשתות שהוספת, והקופונים והשוברים שלך (כולל יתרה, תוקף ומספרים שהזנת).</li><li>שיתוף קופונים (אם בחרת בו): השם שהזנת והקופונים שסימנת לשיתוף נשלחים לשרת ונראים לחברי הקבוצה בלבד. אפשר לסמן קופון &quot;לא לשתף&quot;.</li><li>האפליקציה אינה כוללת פרסומות או כלי ניתוח שימוש, ואינה אוספת מיקום, אנשי קשר או תמונות.</li></ul>
+<ul><li>מיקום (רק אם אישרת): במסך "בקניון", כשלוחצים על "מצאו את הקניון שלי", המיקום נקרא פעם אחת כדי לזהות באיזה קניון אתם נמצאים. הוא נשלח לשרת רק לצורך השאלה הזו, בגוף הבקשה, ואינו נשמר. אפשר גם לבחור קניון ידנית בלי מיקום. מיקומי הקניונים: © תורמי OpenStreetMap, רישיון ODbL.</li></ul>
 <h3>איפה הנתונים נשמרים</h3>
 <ul><li>במכשיר: פרטי ההתחברות (באחסון המאובטח של המכשיר), כתובת השרת, ונתוני הקופונים וההגדרות של ההטבות. מחיקת האפליקציה מוחקת אותם מהמכשיר.</li><li>בשרת: נתוני החשבון, משק הבית, ההטבות והקופונים נשמרים בשרת של Club it. השרת פועל בשירות האחסון Render, ומסד הנתונים הוא PostgreSQL בשירות Neon.</li><li>שליחת קוד איפוס סיסמה נעשית במייל דרך שירות הדואר Brevo, ובשימוש בכניסה עם Google הזיהוי מאומת מול Google.</li><li>האפליקציה מתחברת גם לאינטרנט כדי לטעון גופן (Google Fonts), לקרוא את רשימת ההטבות באתר חנות החוויות של כאל, לבדוק אם יש גרסה חדשה באתר GitHub ולפתוח דפי הטבות באתרי המועדונים. אתרים אלה כפופים למדיניות הפרטיות שלהם.</li><li>לא נמכור את המידע שלך ולא נעביר אותו לגורמים אחרים, למעט נותני השירות שצוינו לצורך הפעלת האפליקציה, או אם נידרש לכך על פי דין.</li></ul>
 <h3>מחיקת נתונים</h3>
@@ -294,6 +305,8 @@ h2{font-size:22px;margin:18px 0 6px}
     shareRequest:(id,method,path,token,body)=>{
       call("share",{method,path,token,body}).then(r=>{if(window.onShareDone)window.onShareDone(id,r.status|0,r.text||"")});
     },
+    locate:id=>{call("locate").then(r=>{if(window.onLocated)window.onLocated(id,r.status||"unavailable",r.lat,r.lng)})},
+    mallRequest:(id,method,path,body)=>{call("mall",{method,path,body}).then(r=>{if(window.onMallDone)window.onMallDone(id,r.status|0,r.text||"")})},
     openUrl:u=>{call("open-url",{url:u})},
     inApp:()=>bridge,
     openAdmin:()=>{call("open-admin")},
@@ -778,11 +791,11 @@ function renderClubs(){
       <p>${esc(c.about)}</p><ul>${c.links.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`}).join("");
 }
 function show(){
-  let v=location.hash.slice(1);if(!["search","fun","mine","clubs","terms"].includes(v))v="search";
-  for(const s of ["search","fun","mine","clubs","terms"])$("#v-"+s).hidden=s!==v;
-  const tab=v==="terms"?"clubs":v;
+  let v=location.hash.slice(1);if(!["search","fun","mine","clubs","terms","mall"].includes(v))v="search";
+  for(const s of ["search","fun","mine","clubs","terms","mall"])$("#v-"+s).hidden=s!==v;
+  const tab=v==="terms"?"clubs":v==="mall"?"search":v;
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(v==="search")render();else if(v==="fun")renderFun();else if(v==="mine")renderMine();else if(v==="clubs")renderClubs();
+  if(v==="search")render();else if(v==="fun")renderFun();else if(v==="mine")renderMine();else if(v==="clubs")renderClubs();else if(v==="mall")mallOpen();
   window.scrollTo(0,0);
 }
 $("#q").addEventListener("input",render);
@@ -955,6 +968,76 @@ if(SHARE_ON&&store.share){
   document.addEventListener("visibilitychange",sync);
   setTimeout(sync,300);
 }
+/* ===== הטבות בקניון =====
+   האפליקציה קוראת את המיקום פעם אחת (ClubItNative.locate, דרך האפליקציה), שואלת את השרת באיזה קניון זה ואילו חנויות יש בו
+   (ClubItNative.mallRequest, רק קריאות ציבוריות, בלי חשבון), ומשווה את שמות החנויות להטבות ולקופונים שכבר בטלפון.
+   המיקום לא נשמר ולא נשלח לשום מקום חוץ מהשאלה הזו. */
+const MALL_ON=!!(NATIVE&&NATIVE.locate&&NATIVE.mallRequest&&window.HybridWebView);
+const mWait={};let mSeq=0,mallList=null,mallBusy=false;
+window.onLocated=(id,status,lat,lng)=>{const f=mWait[id];delete mWait[id];if(f)f({status,lat,lng})};
+window.onMallDone=(id,status,text)=>{const f=mWait[id];delete mWait[id];if(f)f({status,text})};
+function mallCall(method,path,body){
+  return new Promise((resolve,reject)=>{
+    const id="m"+(++mSeq);
+    mWait[id]=({status,text})=>{
+      let j=null;try{j=text?JSON.parse(text):null}catch(e){}
+      if(status>=200&&status<300)resolve(j);else reject({status});
+    };
+    NATIVE.mallRequest(id,method,path,body?JSON.stringify(body):"");
+  });
+}
+const mallLocate=()=>new Promise(resolve=>{const id="l"+(++mSeq);mWait[id]=resolve;NATIVE.locate(id)});
+const mallStatus=t=>{$("#mall-status").textContent=t};
+const mallHit=(bb,n)=>bb===n||(n.length>=3&&bb.includes(n))||(bb.length>=3&&n.includes(bb));
+function mallRender(m,s){
+  const seenB=new Set(),seenM=new Set(),out=[];
+  for(const st of s.stores||[]){
+    const names=[st.name,...(st.aliases||[])].map(norm).filter(Boolean);
+    const bens=DATA.filter(b=>isOn(b.club)&&!seenB.has(b.id)&&names.some(n=>mallHit(norm(b.brand),n)));
+    const coupons=mineMatch(norm(st.name)).filter(c=>!seenM.has(c.id));
+    if(!bens.length&&!coupons.length)continue;
+    bens.forEach(b=>seenB.add(b.id));coupons.forEach(c=>seenM.add(c.id));
+    out.push(`<p class="sec">${esc(st.name)}</p>${coupons.map(c=>mineCard(c,false)).join("")}${bens.map(card).join("")}`);
+  }
+  $("#mall-res").innerHTML=out.length?out.join(""):`<div class="empty">אין כרגע הטבות מהמועדונים שלכם בחנויות ${esc(m.name)} שברשימה שלנו. אפשר להפעיל עוד מועדונים במסך "המועדונים שלי".</div>`;
+  mallStatus(out.length?`הטבות ב${m.name}`:"");
+  $("#mall-note").textContent=(s.disclaimer||"")+" רשימת החנויות חלקית. מיקומי הקניונים: © תורמי OpenStreetMap.";
+}
+async function mallShow(m){
+  $("#mall-pick").value=String(m.id);
+  mallStatus("טוען את החנויות ב"+m.name+"...");
+  $("#mall-res").innerHTML="";$("#mall-note").textContent="";
+  try{mallRender(m,await mallCall("GET","/api/malls/"+m.id+"/stores"))}
+  catch(e){mallStatus("אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.")}
+}
+async function mallFind(){
+  if(mallBusy)return;mallBusy=true;
+  try{
+    mallStatus("מחפש את המיקום...");
+    const r=await mallLocate();
+    if(r.status==="denied"){mallStatus("לא ניתנה הרשאת מיקום, אז אי אפשר לזהות את הקניון אוטומטית. אפשר לבחור קניון מהרשימה.");return}
+    if(r.status!=="ok"){mallStatus("לא הצלחנו לקבל את המיקום. כדאי לוודא שהמיקום פועל בטלפון, או לבחור קניון מהרשימה.");return}
+    try{localStorage.setItem("clubit-mall-auto","1")}catch(e){}
+    let near;
+    try{near=await mallCall("POST","/api/malls/nearby",{latitude:r.lat,longitude:r.lng})}
+    catch(e){mallStatus("אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.");return}
+    if(!near||!near.length){mallStatus("לא נמצא קניון בקרבתך. אפשר לבחור קניון מהרשימה.");return}
+    await mallShow(near[0]);
+  }finally{mallBusy=false}
+}
+async function mallOpen(){
+  if(!MALL_ON){mallStatus("המסך הזה זמין רק באפליקציה.");$("#mall-find").hidden=true;$("#mall-pick").hidden=true;return}
+  if(!mallList){
+    try{
+      mallList=(await mallCall("GET","/api/malls"))||[];
+      $("#mall-pick").innerHTML=`<option value="">בחירת קניון מהרשימה</option>`+mallList.map(m=>`<option value="${m.id}">${esc(m.name)}${m.city?" ("+esc(m.city)+")":""}</option>`).join("");
+    }catch(e){mallStatus("אין חיבור לשרת. אפשר לנסות שוב בעוד רגע.");return}
+  }
+  let auto=false;try{auto=localStorage.getItem("clubit-mall-auto")==="1"}catch(e){}
+  if(auto&&!$("#mall-res").innerHTML)mallFind();
+}
+$("#mall-find").addEventListener("click",mallFind);
+$("#mall-pick").addEventListener("change",e=>{const m=(mallList||[]).find(x=>String(x.id)===e.target.value);if(m)mallShow(m)});
 addEventListener("hashchange",show);
 show();
 /* חנות החוויות של כאל: פעם ביום האפליקציה קוראת את כל ההטבות בחנות, ברקע. בלי אינטרנט נשארים עם הרשימה הקודמת. */

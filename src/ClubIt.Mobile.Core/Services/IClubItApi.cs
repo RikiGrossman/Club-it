@@ -28,6 +28,12 @@ public interface IClubItApi
     /// </summary>
     Task<(int Status, string Text)> ShareCallAsync(string method, string path, string? shareToken, string? body, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// A call to the public mall endpoints (the list, "nearby" and a mall's stores) for the Club it screens.
+    /// Same shape as <see cref="ShareCallAsync"/>; anything else is refused with status 0.
+    /// </summary>
+    Task<(int Status, string Text)> MallCallAsync(string method, string path, string? body, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ClubDto>> GetClubsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);
 

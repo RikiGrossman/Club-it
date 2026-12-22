@@ -43,7 +43,7 @@ public static class MauiProgram
 
 		services.AddTransient<LoginPage>();
 		services.AddTransient<HomePage>();
-		services.AddTransient<HomeFunPage>();
+		services.AddTransient<HomeMallPage>();
 		services.AddTransient<HomeMinePage>();
 		services.AddTransient<HomeClubsPage>();
 		services.AddTransient<SearchPage>();

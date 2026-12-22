@@ -19,8 +19,8 @@
         <Tab Title="חיפוש חנות" Route="home" Icon="tab_search.png">
             <ShellContent ContentTemplate="{DataTemplate pages:HomePage}" />
         </Tab>
-        <Tab Title="בילויים" Route="fun" Icon="tab_fun.png">
-            <ShellContent ContentTemplate="{DataTemplate pages:HomeFunPage}" />
+        <Tab Title="בקניון" Route="malls" Icon="tab_mall.png">
+            <ShellContent ContentTemplate="{DataTemplate pages:HomeMallPage}" />
         </Tab>
         <Tab Title="הקופונים שלי" Route="mine" Icon="tab_ticket.png">
             <ShellContent ContentTemplate="{DataTemplate pages:HomeMinePage}" />

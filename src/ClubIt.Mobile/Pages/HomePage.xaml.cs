@@ -12,11 +12,11 @@ public partial class HomePage : ContentPage, IHomeHost
 	/// <summary>Which of the Club it screens this tab shows: search, fun, mine or clubs.</summary>
 	protected virtual string View => "search";
 
-	public HomePage(IClubItApi api, ISessionStore session)
+	public HomePage(IClubItApi api, ISessionStore session, IDeviceLocation location)
 	{
 		InitializeComponent();
 		_session = session;
-		_bridge = new HomeBridge(api, session, this);
+		_bridge = new HomeBridge(api, session, this, location);
 	}
 
 	/// <summary>
@@ -93,17 +93,17 @@ public partial class HomePage : ContentPage, IHomeHost
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
 }
 
-public class HomeFunPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
-{
-	protected override string View => "fun";
-}
-
-public class HomeMinePage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+public class HomeMinePage(IClubItApi api, ISessionStore session, IDeviceLocation location) : HomePage(api, session, location)
 {
 	protected override string View => "mine";
 }
 
-public class HomeClubsPage(IClubItApi api, ISessionStore session) : HomePage(api, session)
+public class HomeClubsPage(IClubItApi api, ISessionStore session, IDeviceLocation location) : HomePage(api, session, location)
 {
 	protected override string View => "clubs";
+}
+
+public class HomeMallPage(IClubItApi api, ISessionStore session, IDeviceLocation location) : HomePage(api, session, location)
+{
+	protected override string View => "mall";
 }
