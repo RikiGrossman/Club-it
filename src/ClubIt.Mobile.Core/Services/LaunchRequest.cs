@@ -7,12 +7,13 @@ public static class LaunchRequest
     public const string Extra = "clubit_open";
 
     public const string Coupons = "mine";
+    public const string Search = "search";
 
     private static string? _pending;
 
     public static void Set(string? target)
     {
-        if (target is Coupons)
+        if (target is Coupons or Search)
         {
             _pending = target;
         }

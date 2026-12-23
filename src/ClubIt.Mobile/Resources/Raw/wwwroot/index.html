@@ -1099,6 +1099,12 @@ $("#mall-pick").addEventListener("pointerdown",()=>{if(!mallList)mallEnsureList(
 $("#mall-pick").addEventListener("change",e=>{const m=(mallList||[]).find(x=>String(x.id)===e.target.value);if(m)mallShow(m)});
 addEventListener("hashchange",show);
 show();
+/* מהווידג'ט במסך הבית: לשונית החיפוש, שדה ריק, והסמן בתוכו. */
+window.__focusSearch=()=>{
+  if(location.hash!=="#search")location.hash="#search";
+  setTimeout(()=>{$("#q").value="";show();$("#q").focus()},50);
+  return "done";
+};
 /* חנות החוויות של כאל: פעם ביום האפליקציה קוראת את כל ההטבות בחנות, ברקע. בלי אינטרנט נשארים עם הרשימה הקודמת. */
 const localDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 window.onCalStore=function(text){

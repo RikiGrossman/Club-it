@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_text">#6B655C</color>
+    <color name="widget_accent">#5B3CC4</color>
+    <string name="widget_name">חיפוש חנות</string>
+    <string name="widget_description">לחיצה פותחת את Club it עם שדה החיפוש, לבדוק אם יש הטבה בחנות</string>
+    <string name="widget_hint">איפה קונים? חיפוש חנות</string>
+</resources>

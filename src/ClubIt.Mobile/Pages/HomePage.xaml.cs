@@ -64,6 +64,49 @@ public partial class HomePage : ContentPage, IHomeHost
 		}
 	}
 
+	/// <summary>Puts the cursor in the store search and opens the keyboard (from the home screen widget).</summary>
+	public async Task FocusSearchAsync()
+	{
+		try
+		{
+			// The page may still be loading when the app was just started.
+			for (var i = 0; i < 70; i++)
+			{
+				await Task.Delay(i < 50 ? 100 : 1000);
+				try
+				{
+					var answer = await MainThread.InvokeOnMainThreadAsync(() =>
+						Web.EvaluateJavaScriptAsync("window.__focusSearch?window.__focusSearch():'wait'"));
+					if (answer?.Contains("done") == true)
+					{
+						break;
+					}
+				}
+				catch (Exception)
+				{
+					// The page is not ready yet: try again.
+				}
+			}
+#if ANDROID
+			// Focusing from the page does not open the keyboard without a touch, so the phone opens it.
+			await Task.Delay(150);
+			await MainThread.InvokeOnMainThreadAsync(() =>
+			{
+				if (Web.Handler?.PlatformView is Android.Views.View view && view.Context is { } context)
+				{
+					view.RequestFocus();
+					var keyboard = (Android.Views.InputMethods.InputMethodManager?)context.GetSystemService(Android.Content.Context.InputMethodService);
+					keyboard?.ShowSoftInput(view, Android.Views.InputMethods.ShowFlags.Implicit);
+				}
+			});
+#endif
+		}
+		catch (Exception)
+		{
+			// The search screen is open anyway; a touch on the field brings the keyboard.
+		}
+	}
+
 	private async void OnRawMessageReceived(object? sender, HybridWebViewRawMessageReceivedEventArgs e)
 	{
 		var answer = await _bridge.HandleAsync(e.Message ?? string.Empty);

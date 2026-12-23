@@ -61,6 +61,10 @@ public partial class App : Application
 		if (_session.IsSignedIn && LaunchRequest.Take() is { } target)
 		{
 			await _navigation.GoToAsync("//main/" + (target == LaunchRequest.Coupons ? "mine" : "home"));
+			if (target == LaunchRequest.Search && Shell.Current.CurrentPage is Pages.HomePage page)
+			{
+				await page.FocusSearchAsync();
+			}
 		}
 	}
 }
