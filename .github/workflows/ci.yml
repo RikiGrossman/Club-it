@@ -57,6 +57,13 @@ jobs:
           "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)/aapt2" dump permissions out/*-Signed.apk | tee permissions.txt
           grep -q REQUEST_INSTALL_PACKAGES permissions.txt
 
+      # For trying a branch on a phone. Signed with a throw-away key, so it cannot be installed over the released app.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClubIt-test-apk
+          path: out/*-Signed.apk
+          retention-days: 14
+
   # The Google Play edition must not be able to update itself (Play policy).
   mobile-android-store:
     runs-on: ubuntu-latest
