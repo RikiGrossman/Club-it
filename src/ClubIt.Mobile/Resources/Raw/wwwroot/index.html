@@ -21,11 +21,11 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-header{padding:calc(14px + env(safe-area-inset-top)) 16px 4px;max-width:760px;margin:auto}
+header{padding:max(env(safe-area-inset-top),30px) 16px 4px;max-width:760px;margin:auto}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.5px}
 h1 b{color:var(--acc)}
 .sub{color:var(--mute);margin:4px 0 0;font-size:15px}
-main{max-width:760px;margin:auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px}
 .sbox{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:0 14px;height:54px}
 .sbox input{flex:1;border:0;background:none;color:inherit;font:inherit;font-size:18px;outline:none;height:100%}
@@ -56,13 +56,6 @@ main{max-width:760px;margin:auto;padding:0 16px calc(96px + env(safe-area-inset-
 .go{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;height:44px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
 .note{font-size:13px;color:var(--mute);margin-top:6px}
 .empty{text-align:center;padding:40px 10px;color:var(--mute)}
-nav.tabs{position:fixed;inset:auto 0 0 0;z-index:9;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:500}
-nav.tabs a svg{width:24px;height:24px}
-nav.tabs a[aria-current=page]{color:var(--acc)}
-html.native nav.tabs{display:none}
-html.native main{padding-bottom:24px}
-html.native header{padding-top:max(env(safe-area-inset-top),30px)}
 .club{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .club h3{margin:0;font-size:20px}
@@ -103,7 +96,7 @@ h2{font-size:22px;margin:18px 0 6px}
 .num b{font-size:17px;font-weight:700;letter-spacing:.5px;direction:ltr;unicode-bidi:isolate;user-select:all;-webkit-user-select:all}
 .num .lbl{font-size:13px;color:var(--mute)}
 .mini{height:32px;border:1.5px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer}
-#toast{position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:50}
+#toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:50}
 #toast[hidden]{display:none}
 #dlg{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}#dlg[hidden]{display:none}
 #dlg .box{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;max-width:360px;width:100%}
@@ -123,13 +116,12 @@ h2{font-size:22px;margin:18px 0 6px}
 </style>
 </head>
 <body>
-<script>if(window.HybridWebView)document.documentElement.classList.add("native")</script>
 <header>
   <h1>Club <b>it</b></h1>
   <p class="sub" id="sub">כל ההטבות שלך במקום אחד</p>
 </header>
 <main>
-  <section class="view" id="v-search">
+  <section class="view" id="v-search" hidden>
     <div class="bar">
       <label class="sbox" for="q">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>
@@ -150,14 +142,6 @@ h2{font-size:22px;margin:18px 0 6px}
     <p class="count" id="mall-status"></p>
     <div class="list" id="mall-res"></div>
     <p class="small" id="mall-note"></p>
-  </section>
-
-  <section class="view" id="v-fun" hidden>
-    <h2>בילויים</h2>
-    <p class="small">הצגות, הופעות, אטרקציות, קולנוע וספא מהמועדונים שבחרת.</p>
-    <div class="chips" id="funcats"></div>
-    <p class="count" id="fcnt"></p>
-    <div class="list" id="fres"></div>
   </section>
 
   <section class="view" id="v-mine" hidden>
@@ -223,7 +207,7 @@ h2{font-size:22px;margin:18px 0 6px}
       <div class="small" id="acct-how"></div>
       <button class="btn lite" type="button" id="acct-open">הגדרות, משק בית והתנתקות</button>
     </div>
-    <p class="small">מה שמכובה כאן לא יופיע בחיפוש ובבילויים.</p>
+    <p class="small">מה שמכובה כאן לא יופיע בחיפוש.</p>
     <div id="clublist"></div>
     <button class="btn lite" type="button" id="adm" hidden>ניהול הטבות ומועדונים בחשבון</button>
     <p class="small">הנתונים נאספו מהעמודים הפתוחים של המועדונים ב-10 וב-11 בדצמבר 2026. מחירים ומלאי משתנים, אז כדאי לבדוק באתר לפני שקונים.</p>
@@ -271,13 +255,6 @@ h2{font-size:22px;margin:18px 0 6px}
     <a class="btn lite" href="#clubs" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px">חזרה</a>
   </section>
 </main>
-
-<nav class="tabs" aria-label="ניווט">
-  <a href="#search" data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>חיפוש חנות</a>
-  <a href="#fun" data-v="fun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z" transform="translate(0 2)"/><path d="M14 6v2m0 3v2m0 3v2"/></svg>בילויים</a>
-  <a href="#mine" data-v="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M9 7v10" stroke-dasharray="2 2"/></svg>הקופונים שלי</a>
-  <a href="#clubs" data-v="clubs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg>המועדונים שלי</a>
-</nav>
 
 <!-- MAUI's HybridWebView serves this file itself; it defines window.HybridWebView (the bridge to the app).
      Without this line the page has no bridge: no account card, no sharing, and nothing syncs to the account.
@@ -393,8 +370,6 @@ const CLUBS={
     links:[["עמוד פועלים וונדר","https://www.bankhapoalim.co.il/poalim-wonder"],["הורדת אפליקציית Wonder","https://www.bankhapoalim.co.il/poalim-wonder/app"]]}
 };
 const CATS={shop:"קניות ותווים",food:"אוכל",fun:"בילויים",spa:"ספא",travel:"חופשות"};
-const FUN={all:"הכל",show:"הצגות",music:"הופעות וסטנדאפ",attr:"אטרקציות",culture:"קולנוע ומוזיאונים",learn:"סדנאות וקורסים",spa:"ספא ופינוק"};
-
 const PW="https://www.bankhapoalim.co.il/poalim-wonder",CS="https://www.cal-store.co.il/product.php?pid=",VO="https://www.cal-online.co.il/service-and-support/cal4u/digital-vouchers/",H="https://www.htzone.co.il/item/";
 /* ===== הטבות. כל שורה: [מועדון, חנות/מותג, מה מקבלים, מחיר, במקום, קטגוריה, מקום, קישור, מילים נוספות לחיפוש, הערה] ===== */
 const HAND=[
@@ -643,7 +618,7 @@ const cache=()=>{try{localStorage.setItem("clubit",JSON.stringify(store))}catch(
 const saveWallet=()=>{cache();if(window.__walletChanged)window.__walletChanged();};
 const save=()=>{saveWallet();shPushSoon();};
 const isOn=c=>store.on[c]!==false;
-let cat=store.cat||"all",fcat="all";
+let cat=store.cat||"all";
 
 function card(b){
   const c=CLUBS[b.club];
@@ -808,13 +783,6 @@ async function couponClick(e){
 $("#mlist").addEventListener("click",couponClick);
 $("#res").addEventListener("click",couponClick);
 
-function renderFun(){
-  const on=DATA.filter(b=>isOn(b.club)&&(b.cat.startsWith("fun")||b.cat==="spa"));
-  $("#funcats").innerHTML=Object.entries(FUN).map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="${k===fcat}">${v}</button>`).join("");
-  const r=on.filter(b=>fcat==="all"||(fcat==="spa"?b.cat==="spa":b.cat==="fun:"+fcat));
-  $("#fcnt").textContent=`${r.length} בילויים`;
-  $("#fres").innerHTML=r.length?r.map(card).join(""):`<div class="empty">אין כרגע בילויים בקטגוריה הזו.</div>`;
-}
 const VER=(navigator.userAgent.match(/ClubItApp\/([\d.]+)/)||[])[1];
 function renderClubs(){
   $("#ver").textContent=VER?"Club it גרסה "+VER:"";
@@ -824,18 +792,22 @@ function renderClubs(){
       <label class="sw"><input type="checkbox" data-club="${k}" ${isOn(k)?"checked":""} aria-label="להציג הטבות של ${esc(c.name)}"><span></span></label></div>
       <p>${esc(c.about)}</p><ul>${c.links.map(([t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul></div>`}).join("");
 }
+/* The app chooses the screen by setting the hash (HomePage.OnAppearing). Until it does, only the header shows,
+   so another tab's screen never flashes. If it never does, the search screen opens. */
+let noHashYet=true;
 function show(){
-  let v=location.hash.slice(1);if(!["search","fun","mine","clubs","terms","mall"].includes(v))v="search";
-  for(const s of ["search","fun","mine","clubs","terms","mall"])$("#v-"+s).hidden=s!==v;
-  const tab=v==="terms"?"clubs":v==="mall"?"search":v;
-  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.v===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(v==="search")render();else if(v==="fun")renderFun();else if(v==="mine")renderMine();else if(v==="clubs")renderClubs();else if(v==="mall")mallOpen();
+  let v=location.hash.slice(1);
+  if(!v&&noHashYet)return;
+  if(!["search","mine","clubs","terms","mall"].includes(v))v="search";
+  for(const s of ["search","mine","clubs","terms","mall"])$("#v-"+s).hidden=s!==v;
+  if(v==="search")render();else if(v==="mine")renderMine();else if(v==="clubs")renderClubs();else if(v==="mall")mallOpen();
   window.scrollTo(0,0);
 }
+setTimeout(()=>{noHashYet=false;if(!location.hash)show()},2500);
 $("#q").addEventListener("input",render);
 $("#clr").addEventListener("click",()=>{$("#q").value="";render();$("#q").focus()});
 $("#cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=b.dataset.c;fresh();store.cat=cat;cache();render()});
-$("#funcats").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;fcat=b.dataset.f;renderFun()});
+
 $("#clublist").addEventListener("change",e=>{const i=e.target.closest("[data-club]");if(!i)return;fresh();store.on[i.dataset.club]=i.checked;saveWallet();render()});
 /* ===== גיבוי ושחזור ===== */
 const NATIVE=window.ClubItNative;
@@ -1018,7 +990,7 @@ window.__walletPulled=()=>{
   if(JSON.stringify(store)===before)return;
   cat=store.cat||"all";
   const v=location.hash.slice(1);
-  if(v==="fun")renderFun();else if(v==="clubs")renderClubs();else if(v==="mine")renderMine();else if(v!=="mall")render();
+  if(v==="clubs")renderClubs();else if(v==="mine")renderMine();else if(v!=="mall")render();
 };
 const shSync=()=>{if(SHARE_ON&&store.share){shPush();shPull(false)}};
 // On coming back to the app: read my wallet, then everyone else's coupons. Nothing is uploaded unless it changed here.
@@ -1130,7 +1102,7 @@ window.onCalStore=function(text){
   try{localStorage.setItem(STORE_KEY,JSON.stringify(d))}catch(e){}
   buildData(d);
   const v=location.hash.slice(1);
-  if(v==="fun")renderFun();else if(v==="clubs")renderClubs();else if(v!=="mine")render();
+  if(v==="clubs")renderClubs();else if(v!=="mine")render();
 };
 if(NATIVE&&NATIVE.readCalStore){
   const cur=pickStore(),last=Number(localStorage.getItem(STORE_TRY))||0;

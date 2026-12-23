@@ -9,7 +9,7 @@ public partial class HomePage : ContentPage, IHomeHost
 	private readonly HomeBridge _bridge;
 	private readonly ISessionStore _session;
 
-	/// <summary>Which of the Club it screens this tab shows: search, fun, mine or clubs.</summary>
+	/// <summary>Which of the Club it screens this tab shows: search, mall, mine or clubs.</summary>
 	protected virtual string View => "search";
 
 	public HomePage(IClubItApi api, ISessionStore session, IDeviceLocation location)
@@ -38,15 +38,23 @@ public partial class HomePage : ContentPage, IHomeHost
 				household = user?.HouseholdName ?? "",
 				method = _session.LoginMethod ?? ""
 			});
-			for (var i = 0; i < 20; i++)
+			// Quick tries first, so the tab's own screen shows as soon as the page is up.
+			for (var i = 0; i < 70; i++)
 			{
-				await Task.Delay(1000);
-				var answer = await MainThread.InvokeOnMainThreadAsync(() =>
-					Web.EvaluateJavaScriptAsync(
-						$"(function(){{document.documentElement.classList.add('native');if(location.hash!=='#{View}')location.hash='#{View}';return window.__account?window.__account({json}):'wait'}})()"));
-				if (answer is not null && answer.Contains("done"))
+				await Task.Delay(i < 50 ? 100 : 1000);
+				try
 				{
-					return;
+					var answer = await MainThread.InvokeOnMainThreadAsync(() =>
+						Web.EvaluateJavaScriptAsync(
+							$"(function(){{if(location.hash!=='#{View}')location.hash='#{View}';return window.__account?window.__account({json}):'wait'}})()"));
+					if (answer is not null && answer.Contains("done"))
+					{
+						return;
+					}
+				}
+				catch (Exception)
+				{
+					// The page is not ready yet: try again.
 				}
 			}
 		}

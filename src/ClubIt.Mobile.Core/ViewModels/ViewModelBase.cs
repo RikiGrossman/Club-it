@@ -13,6 +13,9 @@ public abstract partial class ViewModelBase : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; set; }
 
+    /// <summary>How long typing must pause before suggestions are fetched.</summary>
+    public static readonly TimeSpan AutocompleteDelay = TimeSpan.FromMilliseconds(300);
+
     public bool IsNotBusy => !IsBusy;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);

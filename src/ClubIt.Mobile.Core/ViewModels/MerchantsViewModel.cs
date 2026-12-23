@@ -84,7 +84,7 @@ public partial class MerchantsViewModel(IClubItApi api, IDialogService dialogs, 
         var token = _searchCts.Token;
         try
         {
-            await Task.Delay(SearchViewModel.AutocompleteDelay, timeProvider, token);
+            await Task.Delay(AutocompleteDelay, timeProvider, token);
             await ReloadMerchantsAsync(token);
         }
         catch (OperationCanceledException)

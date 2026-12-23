@@ -91,47 +91,6 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
     }
 
     [Fact]
-    public async Task Search_view_model_selects_store_loads_branches_and_filters_by_branch()
-    {
-        var api = await SignedInApiAsync();
-        await api.UpdateHouseholdClubsAsync([Max]);
-        var everywhere = await api.CreateBenefitAsync(NewBenefit(Max, Shufersal));
-        var ramatAviv = await api.CreateBenefitAsync(NewBenefit(Max, Shufersal, allBranches: false, branchIds: [ShufersalRamatAviv]));
-
-        var vm = new SearchViewModel(api, Navigation, TimeProvider.System);
-        var merchant = (await api.SearchMerchantsAsync("שופרסל"))[0];
-
-        await vm.SelectSuggestionCommand.ExecuteAsync(merchant);
-
-        Assert.Equal("שופרסל", vm.Query);
-        Assert.Same(SearchViewModel.AllBranches, vm.SelectedBranch);
-        Assert.True(vm.HasBranches);
-        Assert.Equal(new[] { everywhere.Id, ramatAviv.Id }.Order(), vm.Results.Select(r => r.Id).Order());
-
-        vm.SelectedBranch = vm.Branches.Single(b => b.Id == ShufersalAzrieli);
-        await WaitUntilAsync(() => vm.IsNotBusy && vm.Results.Count == 1);
-        Assert.Equal([everywhere.Id], vm.Results.Select(r => r.Id));
-
-        await vm.OpenBenefitCommand.ExecuteAsync(vm.Results[0]);
-        Assert.Equal(Routes.BenefitDetails, Navigation.Visited.Single().Route);
-    }
-
-    [Fact]
-    public async Task Search_view_model_reports_empty_query_and_empty_results()
-    {
-        var api = await SignedInApiAsync();
-        var vm = new SearchViewModel(api, Navigation, TimeProvider.System);
-
-        await vm.SearchCommand.ExecuteAsync(null);
-        Assert.NotNull(vm.ErrorMessage);
-
-        vm.Query = "רמי לוי";
-        await vm.SearchCommand.ExecuteAsync(null);
-        Assert.Null(vm.ErrorMessage);
-        Assert.True(vm.ShowEmptyState);
-    }
-
-    [Fact]
     public async Task Benefit_edit_view_model_creates_and_then_edits_a_benefit()
     {
         var api = await SignedInApiAsync();
@@ -176,43 +135,6 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         var updated = await api.GetBenefitAsync(saved.Id);
         Assert.Equal("כרטיס ב-₪27", updated.Title);
         Assert.Equal("בימי חול בלבד", updated.Terms);
-    }
-
-    [Fact]
-    public async Task Mall_view_model_detects_the_mall_and_lists_benefits_with_the_disclaimer()
-    {
-        var api = await SignedInApiAsync();
-        await api.UpdateHouseholdClubsAsync([Max]);
-
-        // Malls cannot be created through the API, so the test puts one straight into the database.
-        ClubIt.Domain.Entities.Mall mall;
-        using (var scope = Factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ClubIt.Infrastructure.Persistence.AppDbContext>();
-            mall = new ClubIt.Domain.Entities.Mall { Name = $"קניון {Guid.NewGuid():N}", Latitude = 31.5, Longitude = 34.9, RadiusMeters = 300 };
-            db.Malls.Add(mall);
-            await db.SaveChangesAsync();
-        }
-        await api.CreateBranchAsync(Shufersal, new ClubIt.Contracts.Merchants.CreateBranchRequest("סניף הקניון", null, null, null, null, mall.Id));
-        await api.CreateBenefitAsync(NewBenefit(Max, Shufersal));
-
-        var inside = new MallBenefitsViewModel(api, new FakeLocation(new LocationResult(LocationStatus.Ok, 31.5, 34.9)), Navigation, TimeProvider.System);
-        await inside.LoadAsync();
-        Assert.Null(inside.ErrorMessage);
-        Assert.Equal(mall.Id, inside.SelectedMall?.Id);
-        var group = Assert.Single(inside.Groups);
-        Assert.Single(group);
-        Assert.False(string.IsNullOrWhiteSpace(inside.Disclaimer));
-
-        var denied = new MallBenefitsViewModel(api, new FakeLocation(new LocationResult(LocationStatus.PermissionDenied)), Navigation, TimeProvider.System);
-        await denied.LoadAsync();
-        Assert.Null(denied.SelectedMall);
-        Assert.Empty(denied.Groups);
-        Assert.Contains("הרשאת מיקום", denied.StatusText);
-
-        // Picking the mall by hand shows the same list.
-        await denied.SelectMallCommand.ExecuteAsync(denied.Malls.Single(m => m.Id == mall.Id));
-        Assert.Single(denied.Groups);
     }
 
     private sealed class StuckGoogle : IGoogleSignIn
@@ -304,35 +226,6 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
     }
 
     [Fact]
-    public async Task Entertainment_and_details_view_models_show_and_redeem_benefits()
-    {
-        var api = await SignedInApiAsync();
-        await api.UpdateHouseholdClubsAsync([Max, Cal]);
-        var movie = await api.CreateBenefitAsync(NewBenefit(Max, CinemaCity));
-        await api.CreateBenefitAsync(NewBenefit(Cal, Cameri));
-
-        var entertainment = new EntertainmentViewModel(api, Navigation, TimeProvider.System);
-        await entertainment.LoadAsync();
-        Assert.Equal(2, entertainment.Results.Count);
-
-        entertainment.SelectedClub = entertainment.Clubs.Single(c => c.Id == Max);
-        await WaitUntilAsync(() => entertainment.IsNotBusy && entertainment.Results.Count == 1);
-        Assert.Equal([movie.Id], entertainment.Results.Select(r => r.Id));
-
-        var launcher = new FakeLauncher();
-        var details = new BenefitDetailsViewModel(api, Navigation, Dialogs, launcher, TimeProvider.System);
-        await details.LoadAsync(movie.Id);
-        Assert.Equal("10%", details.ValueText);
-        Assert.True(details.CanEdit);
-
-        await details.RedeemCommand.ExecuteAsync(null);
-        Assert.Equal(["https://www.example.com/redeem"], launcher.Opened);
-
-        await details.DeleteCommand.ExecuteAsync(null);
-        Assert.Equal(1, Navigation.BackCount);
-    }
-
-    [Fact]
     public async Task Merchants_view_model_adds_merchant_aliases_and_branch()
     {
         var api = await SignedInApiAsync();
@@ -356,15 +249,6 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         vm.SelectedAliasesText = "bakery";
         await vm.SaveAliasesCommand.ExecuteAsync(null);
         Assert.Equal(["bakery"], vm.SelectedMerchant!.Aliases);
-    }
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        for (var i = 0; i < 100 && !condition(); i++)
-        {
-            await Task.Delay(50);
-        }
-        Assert.True(condition());
     }
 }
 

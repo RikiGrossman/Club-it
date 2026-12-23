@@ -157,7 +157,7 @@ public partial class BenefitEditViewModel(
 
         try
         {
-            await Task.Delay(SearchViewModel.AutocompleteDelay, timeProvider, token);
+            await Task.Delay(AutocompleteDelay, timeProvider, token);
             var merchants = await api.SearchMerchantsAsync(text, token);
             MerchantSuggestions.Clear();
             foreach (var merchant in merchants)

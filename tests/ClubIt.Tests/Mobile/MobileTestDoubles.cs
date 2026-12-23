@@ -58,19 +58,3 @@ public class FakeDialogs(bool confirm = true) : IDialogService
     public Task<bool> ConfirmAsync(string title, string message, string accept = "כן", string cancel = "ביטול") =>
         Task.FromResult(confirm);
 }
-
-public class FakeLauncher : IUrlLauncher
-{
-    public List<string> Opened { get; } = [];
-
-    public Task<bool> OpenAsync(string url)
-    {
-        Opened.Add(url);
-        return Task.FromResult(true);
-    }
-}
-
-public class FakeLocation(LocationResult result) : IDeviceLocation
-{
-    public Task<LocationResult> GetCurrentAsync() => Task.FromResult(result);
-}
