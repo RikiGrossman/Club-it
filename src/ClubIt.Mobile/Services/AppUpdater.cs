@@ -115,38 +115,73 @@ public static class AppUpdater
 
 	private static async Task DownloadAndInstallAsync(Release release)
 	{
+		var page = Shell.Current?.CurrentPage ?? Application.Current?.Windows.FirstOrDefault()?.Page;
+		if (page == null) return;
+
+		// The APK is about 30 MB, so without this screen a press on "update" looks as if nothing happened.
+		var progress = new DownloadPage();
+		await MainThread.InvokeOnMainThreadAsync(() => page.Navigation.PushModalAsync(progress, false));
+		try
+		{
+			// Off the main thread: Android does not allow network reads on it.
+			var path = await Task.Run(() => DownloadAsync(release, progress.Report));
+			await MainThread.InvokeOnMainThreadAsync(async () =>
+			{
+				await page.Navigation.PopModalAsync(false);
+				OpenInstaller(path);
+			});
+		}
+		catch (Exception ex)
+		{
+			System.Diagnostics.Debug.WriteLine(ex);
+			await MainThread.InvokeOnMainThreadAsync(async () =>
+			{
+				if (page.Navigation.ModalStack.Contains(progress)) await page.Navigation.PopModalAsync(false);
+				var browser = await page.DisplayAlertAsync(
+					"העדכון לא הצליח",
+					"אפשר להוריד את הגרסה החדשה בדפדפן ולהתקין אותה מעל הקיימת.\n\nפרטי התקלה: " + ex.Message,
+					"הורדה בדפדפן", "סגירה", FlowDirection.RightToLeft);
+				if (browser) await Browser.Default.OpenAsync(ReleaseUrl + "ClubIt.apk", BrowserLaunchMode.External);
+			});
+		}
+	}
+
+	private static async Task<string> DownloadAsync(Release release, Action<double> report)
+	{
 		var folder = Path.Combine(FileSystem.CacheDirectory, "updates");
 		if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
 		Directory.CreateDirectory(folder);
 		var path = Path.Combine(folder, $"clubit-{release.VersionCode}.apk");
 		var partial = path + ".part";
 
-		try
+		using var response = await Http.GetAsync(ReleaseUrl + "ClubIt.apk?v=" + release.VersionCode, HttpCompletionOption.ResponseHeadersRead);
+		response.EnsureSuccessStatusCode();
+		var total = response.Content.Headers.ContentLength ?? 0;
+		await using (var source = await response.Content.ReadAsStreamAsync())
+		await using (var target = File.Create(partial))
 		{
-			using var response = await Http.GetAsync(ReleaseUrl + "ClubIt.apk?v=" + release.VersionCode, HttpCompletionOption.ResponseHeadersRead);
-			response.EnsureSuccessStatusCode();
-			await using (var source = await response.Content.ReadAsStreamAsync())
-			await using (var target = File.Create(partial))
+			var buffer = new byte[81920];
+			long done = 0;
+			var shown = 0;
+			int read;
+			while ((read = await source.ReadAsync(buffer)) > 0)
 			{
-				await source.CopyToAsync(target);
+				await target.WriteAsync(buffer.AsMemory(0, read));
+				done += read;
+				var percent = total > 0 ? (int)(done * 100 / total) : 0;
+				if (percent > shown)
+				{
+					shown = percent;
+					report(percent / 100.0);
+				}
 			}
-			File.Move(partial, path);
 		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine(ex);
-			var page = Shell.Current?.CurrentPage ?? Application.Current?.Windows.FirstOrDefault()?.Page;
-			if (page != null)
-			{
-				var browser = await MainThread.InvokeOnMainThreadAsync(() => page.DisplayAlertAsync(
-					"העדכון לא הצליח",
-					"אפשר להוריד את הגרסה החדשה בדפדפן ולהתקין אותה מעל הקיימת.",
-					"הורדה בדפדפן", "סגירה", FlowDirection.RightToLeft));
-				if (browser) await Browser.Default.OpenAsync(ReleaseUrl + "ClubIt.apk", BrowserLaunchMode.External);
-			}
-			return;
-		}
+		File.Move(partial, path);
+		return path;
+	}
 
+	private static void OpenInstaller(string path)
+	{
 		// MAUI registers a FileProvider that covers the cache directory.
 		var context = Android.App.Application.Context;
 		var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(
@@ -155,6 +190,33 @@ public static class AppUpdater
 		install.SetDataAndType(uri, "application/vnd.android.package-archive");
 		install.AddFlags(Android.Content.ActivityFlags.GrantReadUriPermission | Android.Content.ActivityFlags.NewTask);
 		context.StartActivity(install);
+	}
+
+	/// <summary>Covers the app while the new version downloads. It cannot be backed out of.</summary>
+	private sealed class DownloadPage : ContentPage
+	{
+		private readonly ProgressBar _bar = new();
+		private readonly Label _text = new() { Text = "מוריד את העדכון...", FontSize = 18, HorizontalTextAlignment = TextAlignment.Center };
+
+		public DownloadPage()
+		{
+			FlowDirection = FlowDirection.RightToLeft;
+			Content = new VerticalStackLayout
+			{
+				Padding = 32,
+				Spacing = 16,
+				VerticalOptions = LayoutOptions.Center,
+				Children = { _text, _bar }
+			};
+		}
+
+		public void Report(double part) => MainThread.BeginInvokeOnMainThread(() =>
+		{
+			_bar.Progress = part;
+			_text.Text = $"מוריד את העדכון... {part:P0}";
+		});
+
+		protected override bool OnBackButtonPressed() => true;
 	}
 #endif
 }
