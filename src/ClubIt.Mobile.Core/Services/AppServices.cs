@@ -22,12 +22,6 @@ public interface IClipboardService
     Task SetTextAsync(string text);
 }
 
-/// <summary>Opens a redeem link in the club's app (deep link) or the browser.</summary>
-public interface IUrlLauncher
-{
-    Task<bool> OpenAsync(string url);
-}
-
 public enum LocationStatus { Ok, PermissionDenied, Unavailable }
 
 /// <summary>A one-off position reading. <see cref="Latitude"/> and <see cref="Longitude"/> are meaningful only when <see cref="Status"/> is Ok.</summary>
@@ -44,9 +38,6 @@ public static class Routes
     public const string Login = "//login";
     public const string Home = "//main/home";
     public const string Settings = "//main/settings";
-    public const string BenefitDetails = "benefit";
-    public const string BenefitEdit = "benefit-edit";
-    public const string Merchants = "merchants";
     public const string Terms = "terms";
 
     public const string IdParameter = "id";

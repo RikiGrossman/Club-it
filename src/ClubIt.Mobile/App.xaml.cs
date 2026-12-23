@@ -28,10 +28,21 @@ public partial class App : Application
 		var window = new Window(_shell) { FlowDirection = FlowDirection.RightToLeft };
 		window.Created += async (_, _) =>
 		{
-			await _session.LoadAsync();
+			try
+			{
+				await _session.LoadAsync();
+			}
+			catch (Exception)
+			{
+				// The saved account cannot be read: sign in again instead of staying on the start screen.
+			}
 			if (_session.IsSignedIn)
 			{
 				await _navigation.ShowMainAsync();
+			}
+			else
+			{
+				await _navigation.ShowLoginAsync();
 			}
 		};
 		// Offer a newer APK when the app opens and whenever it comes back to the foreground.

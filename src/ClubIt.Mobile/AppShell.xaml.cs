@@ -10,9 +10,6 @@ public partial class AppShell : Shell
 		InitializeComponent();
 
 		// Pages pushed on top of the tabs.
-		Routing.RegisterRoute(Routes.BenefitDetails, typeof(BenefitDetailsPage));
-		Routing.RegisterRoute(Routes.BenefitEdit, typeof(BenefitEditPage));
-		Routing.RegisterRoute(Routes.Merchants, typeof(MerchantsPage));
 		Routing.RegisterRoute(Routes.Terms, typeof(TermsPage));
 	}
 }
