@@ -1,0 +1,89 @@
+name: Play bundle
+
+# Builds the Google Play edition (.aab). Started by hand: Actions -> Play bundle -> Run workflow.
+# The package name is asked every time on purpose: it can never be changed after the first upload to Play,
+# so it must be exactly the one in the Play Console. The APK for GitHub is built by android-release.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      package_name:
+        description: "Package name, exactly as in the Play Console (e.g. com.example.app)"
+        required: true
+        type: string
+      version_code:
+        description: "versionCode (leave empty for 100 + run number; must be higher than every earlier upload)"
+        required: false
+        type: string
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      PACKAGE_NAME: ${{ inputs.package_name }}
+      VERSION_CODE_INPUT: ${{ inputs.version_code }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check inputs
+        run: |
+          [[ "$PACKAGE_NAME" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]] || { echo "::error::Invalid package name"; exit 1; }
+          code="${VERSION_CODE_INPUT:-$((100 + GITHUB_RUN_NUMBER))}"
+          [[ "$code" =~ ^[0-9]+$ ]] || { echo "::error::version_code must be a number"; exit 1; }
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Signing arguments
+        id: signing
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/clubit.keystore"
+            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/clubit.keystore -p:AndroidSigningKeyAlias=${{ secrets.ANDROID_KEY_ALIAS }} -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+          else
+            .github/scripts/signing-key.sh android/signing/clubit.keystore.enc clubit
+            if grep -q '^SIGNING_KEYSTORE=' "$GITHUB_ENV"; then
+              echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/release.keystore -p:AndroidSigningKeyAlias=clubit -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Build bundle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SIGNING_PASSPHRASE }}
+        run: >
+          dotnet publish src/ClubIt.Mobile/ClubIt.Mobile.csproj
+          -f net10.0-android -c Release -o out
+          -p:AndroidPackageFormat=aab
+          -p:ClubItStore=true
+          "-p:ApplicationId=$PACKAGE_NAME"
+          -p:ApplicationVersion=$VERSION_CODE
+          -p:ApplicationDisplayVersion=1.0.$VERSION_CODE
+          "-p:ClubItApiUrl=${{ vars.CLUBIT_API_URL }}"
+          "-p:GoogleWebClientId=${{ vars.GOOGLE_WEB_CLIENT_ID }}"
+          ${{ steps.signing.outputs.args }}
+
+      - name: Check the bundle
+        run: |
+          unzip -p "out/$PACKAGE_NAME-Signed.aab" base/manifest/AndroidManifest.xml > manifest.pb
+          ! grep -a -q REQUEST_INSTALL_PACKAGES manifest.pb
+          mkdir bundle
+          cp "out/$PACKAGE_NAME-Signed.aab" "bundle/ClubIt-$VERSION_CODE-signed.aab"
+          # Unsigned copy, for signing with a different upload key.
+          if [ -f "out/$PACKAGE_NAME.aab" ]; then cp "out/$PACKAGE_NAME.aab" "bundle/ClubIt-$VERSION_CODE-unsigned.aab"; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClubIt-play-${{ env.VERSION_CODE }}
+          path: bundle/*.aab

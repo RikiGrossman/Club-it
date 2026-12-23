@@ -6,8 +6,6 @@
 	<!-- Position is read once, only while the app is open, to find the mall (Services/DeviceLocation.cs). -->
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-	<!-- In-app update: hands the downloaded APK to the phone's installer (Services/AppUpdater.cs). -->
-	<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 	<!-- Android 11+: lets the app open redeem links in the browser or in the club's app. -->
 	<queries>
 		<intent>

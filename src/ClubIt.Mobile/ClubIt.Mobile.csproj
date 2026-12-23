@@ -36,6 +36,12 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 	</PropertyGroup>
 
+	<!-- Google Play edition: dotnet publish -p:ClubItStore=true. Play installs the updates itself, so the build has
+	     no in-app update and no "install unknown apps" permission. The default build (the APK on GitHub) is unchanged. -->
+	<PropertyGroup Condition="'$(ClubItStore)' == 'true'">
+		<DefineConstants>$(DefineConstants);PLAY_STORE</DefineConstants>
+	</PropertyGroup>
+
 	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#5B3CC4" />

@@ -6,7 +6,7 @@ namespace ClubIt.Mobile.Services;
 /// In-app update for the sideloaded Android APK. CI publishes version.json next to ClubIt.apk in the
 /// "android-latest" GitHub release (.github/workflows/android-release.yml); its versionCode is the same
 /// run number as the installed ApplicationVersion. When it is newer, the user is offered to download the
-/// APK and open Android's installer.
+/// APK and open Android's installer. The Google Play build (ClubItStore=true) does none of this.
 /// </summary>
 public static class AppUpdater
 {
@@ -51,7 +51,7 @@ public static class AppUpdater
 	/// <summary>Checks (at most every few minutes) and, if a newer version exists, offers it.</summary>
 	public static async Task CheckAsync()
 	{
-#if ANDROID
+#if ANDROID && !PLAY_STORE
 		if (_busy || DateTime.UtcNow - _lastCheck < RecheckAfter) return;
 		_busy = true;
 		_lastCheck = DateTime.UtcNow;
@@ -98,7 +98,7 @@ public static class AppUpdater
 #endif
 	}
 
-#if ANDROID
+#if ANDROID && !PLAY_STORE
 	private static bool CanInstall() =>
 		!OperatingSystem.IsAndroidVersionAtLeast(26)
 		|| Android.App.Application.Context.PackageManager?.CanRequestPackageInstalls() == true;

@@ -52,7 +52,42 @@ jobs:
           -p:AndroidPackageFormat=apk
 
       - name: Check APK
-        run: ls -l out/*-Signed.apk
+        run: |
+          ls -l out/*-Signed.apk
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)/aapt2" dump permissions out/*-Signed.apk | tee permissions.txt
+          grep -q REQUEST_INSTALL_PACKAGES permissions.txt
+
+  # The Google Play edition must not be able to update itself (Play policy).
+  mobile-android-store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Build Android App Bundle (store edition)
+        run: >
+          dotnet publish src/ClubIt.Mobile/ClubIt.Mobile.csproj
+          -f net10.0-android -c Release -o out
+          -p:AndroidPackageFormat=aab
+          -p:ClubItStore=true
+
+      - name: Check that the bundle cannot install packages
+        run: |
+          ls -l out/*.aab
+          unzip -p "$(ls out/*-Signed.aab)" base/manifest/AndroidManifest.xml > manifest.pb
+          grep -a -q android.permission.INTERNET manifest.pb
+          ! grep -a -q REQUEST_INSTALL_PACKAGES manifest.pb
 
   api-container:
     runs-on: ubuntu-latest
