@@ -38,8 +38,6 @@ public static class Routes
     public const string Login = "//login";
     public const string Home = "//main/home";
     public const string Settings = "//main/settings";
-    public const string BenefitEdit = "benefit-edit";
-    public const string Merchants = "merchants";
     public const string Terms = "terms";
 
     public const string IdParameter = "id";

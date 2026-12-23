@@ -209,7 +209,6 @@ h2{font-size:22px;margin:18px 0 6px}
     </div>
     <p class="small">מה שמכובה כאן לא יופיע בחיפוש.</p>
     <div id="clublist"></div>
-    <button class="btn lite" type="button" id="adm" hidden>ניהול הטבות ומועדונים בחשבון</button>
     <p class="small">הנתונים נאספו מהעמודים הפתוחים של המועדונים ב-10 וב-11 בדצמבר 2026. מחירים ומלאי משתנים, אז כדאי לבדוק באתר לפני שקונים.</p>
     <a class="btn lite" href="#terms" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:14px">תנאי שימוש ומדיניות פרטיות</a>
     <p class="small ver" id="ver"></p>
@@ -286,7 +285,6 @@ h2{font-size:22px;margin:18px 0 6px}
     mallRequest:(id,method,path,body)=>{call("mall",{method,path,body}).then(r=>{if(window.onMallDone)window.onMallDone(id,r.status|0,r.text||"")})},
     openUrl:u=>{call("open-url",{url:u})},
     inApp:()=>bridge,
-    openAdmin:()=>{call("open-admin")},
     openSettings:()=>{call("open-settings")},
     whoami:async()=>(await waitBridge())?call("whoami"):{ok:false,error:"אין חיבור לאפליקציה"}
   };
@@ -1111,7 +1109,6 @@ if(NATIVE&&NATIVE.readCalStore){
     NATIVE.readCalStore();
   }
 }
-{const b=$("#adm");if(b&&NATIVE.bridge){b.hidden=false;b.onclick=()=>NATIVE.openAdmin()}}
 }
 })();
 </script>

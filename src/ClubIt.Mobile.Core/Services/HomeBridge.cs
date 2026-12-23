@@ -9,9 +9,6 @@ public interface IHomeHost
     /// <summary>Opens the phone's share sheet with some text (a backup, an invite).</summary>
     Task ShareTextAsync(string subject, string text);
 
-    /// <summary>Goes to the screens that manage the account's benefits and clubs.</summary>
-    Task OpenAdminAsync();
-
     /// <summary>Goes to the settings screen (account, household, sign out).</summary>
     Task OpenSettingsAsync();
 
@@ -132,11 +129,6 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host, I
 
                 case "open-settings":
                     await host.OpenSettingsAsync();
-                    answer["ok"] = true;
-                    break;
-
-                case "open-admin":
-                    await host.OpenAdminAsync();
                     answer["ok"] = true;
                     break;
             }

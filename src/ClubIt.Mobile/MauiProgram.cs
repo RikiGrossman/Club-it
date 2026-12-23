@@ -14,7 +14,6 @@ public static class MauiProgram
 		builder.UseMauiApp<App>();
 
 		var services = builder.Services;
-		services.AddSingleton(TimeProvider.System);
 		services.AddSingleton<ISessionStore, SecureSessionStore>();
 		services.AddSingleton<INavigationService, ShellNavigationService>();
 		services.AddSingleton<IDialogService, DialogService>();
@@ -32,18 +31,14 @@ public static class MauiProgram
 #endif
 
 		services.AddTransient<LoginViewModel>();
-		services.AddTransient<BenefitEditViewModel>();
 		services.AddTransient<ClubSettingsViewModel>();
-		services.AddTransient<MerchantsViewModel>();
 
 		services.AddTransient<LoginPage>();
 		services.AddTransient<HomePage>();
 		services.AddTransient<HomeMallPage>();
 		services.AddTransient<HomeMinePage>();
 		services.AddTransient<HomeClubsPage>();
-		services.AddTransient<BenefitEditPage>();
 		services.AddTransient<ClubSettingsPage>();
-		services.AddTransient<MerchantsPage>();
 		services.AddTransient<TermsPage>();
 
 		services.AddSingleton<AppShell>();

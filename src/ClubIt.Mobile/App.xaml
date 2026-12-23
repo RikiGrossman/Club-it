@@ -12,7 +12,6 @@
             </ResourceDictionary.MergedDictionaries>
 
             <converters:InvertedBoolConverter x:Key="InvertedBool" />
-            <converters:IsNotEmptyConverter x:Key="IsNotEmpty" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

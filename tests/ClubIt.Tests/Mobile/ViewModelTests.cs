@@ -90,53 +90,6 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         Assert.Equal("https://localhost/", vm.ServerAddressText);
     }
 
-    [Fact]
-    public async Task Benefit_edit_view_model_creates_and_then_edits_a_benefit()
-    {
-        var api = await SignedInApiAsync();
-        var vm = new BenefitEditViewModel(api, Navigation, Dialogs, TimeProvider.System);
-        await vm.LoadAsync(null);
-
-        Assert.NotNull(vm.BuildRequestWithError().Error);
-
-        vm.SelectedClub = vm.Clubs.Single(c => c.Id == Cal);
-        await vm.SelectMerchantCommand.ExecuteAsync((await api.SearchMerchantsAsync("סינמה סיטי"))[0]);
-        vm.Title = "כרטיס ב-₪29";
-        vm.SelectedBenefitType = vm.BenefitTypes.Single(t => t.Value == ClubIt.Contracts.BenefitType.DiscountedTicket);
-        vm.ValueText = "29";
-        vm.Terms = "בימי חול בלבד";
-        vm.TermsUrl = "https://www.example.com/terms";
-        vm.AllBranches = false;
-        Assert.Equal("יש לבחור לפחות סניף אחד, או לסמן \"בכל הסניפים\".", vm.BuildRequestWithError().Error);
-        vm.Branches.Single(b => b.Item.Id == CinemaCityGlilot).IsSelected = true;
-
-        await vm.SaveCommand.ExecuteAsync(null);
-        Assert.Null(vm.ErrorMessage);
-        Assert.Equal(["ההטבה נשמרה"], Dialogs.Alerts);
-        Assert.Null(vm.SelectedMerchant);
-
-        await api.UpdateHouseholdClubsAsync([Cal]);
-        var saved = Assert.Single(await api.GetEntertainmentBenefitsAsync(null));
-        Assert.Equal("כרטיס ב-₪29", saved.Title);
-        Assert.Equal([CinemaCityGlilot], saved.Branches.Select(b => b.Id));
-        Assert.Equal("בימי חול בלבד", saved.Terms);
-        Assert.Equal("https://www.example.com/terms", saved.TermsUrl);
-
-        var edit = new BenefitEditViewModel(api, Navigation, Dialogs, TimeProvider.System);
-        await edit.LoadAsync(saved.Id);
-        Assert.True(edit.IsEditMode);
-        Assert.Equal("סינמה סיטי", edit.MerchantQuery);
-        Assert.True(edit.Branches.Single(b => b.Item.Id == CinemaCityGlilot).IsSelected);
-        Assert.Equal("בימי חול בלבד", edit.Terms);
-
-        edit.Title = "כרטיס ב-₪27";
-        await edit.SaveCommand.ExecuteAsync(null);
-        Assert.Equal(1, Navigation.BackCount);
-        var updated = await api.GetBenefitAsync(saved.Id);
-        Assert.Equal("כרטיס ב-₪27", updated.Title);
-        Assert.Equal("בימי חול בלבד", updated.Terms);
-    }
-
     private sealed class StuckGoogle : IGoogleSignIn
     {
         public bool IsAvailable => true;
@@ -223,40 +176,5 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
         await declining.JoinHouseholdCommand.ExecuteAsync(null);
 
         Assert.Equal(before, (await api.GetHouseholdAsync()).Id);
-    }
-
-    [Fact]
-    public async Task Merchants_view_model_adds_merchant_aliases_and_branch()
-    {
-        var api = await SignedInApiAsync();
-        var vm = new MerchantsViewModel(api, Dialogs, TimeProvider.System);
-        await vm.LoadAsync();
-
-        vm.NewMerchantName = $"מאפיית {Guid.NewGuid():N}"[..16];
-        vm.NewMerchantCategory = vm.Categories.First();
-        vm.NewMerchantAliases = "מאפיה, bakery";
-        await vm.AddMerchantCommand.ExecuteAsync(null);
-
-        Assert.Null(vm.ErrorMessage);
-        Assert.NotNull(vm.SelectedMerchant);
-        Assert.Equal(["bakery", "מאפיה"], vm.SelectedMerchant!.Aliases);
-
-        vm.NewBranchName = "סניף ראשי";
-        vm.NewBranchCity = "חולון";
-        await vm.AddBranchCommand.ExecuteAsync(null);
-        Assert.Single(vm.Branches);
-
-        vm.SelectedAliasesText = "bakery";
-        await vm.SaveAliasesCommand.ExecuteAsync(null);
-        Assert.Equal(["bakery"], vm.SelectedMerchant!.Aliases);
-    }
-}
-
-internal static class BenefitEditViewModelExtensions
-{
-    public static (object? Request, string? Error) BuildRequestWithError(this BenefitEditViewModel vm)
-    {
-        var request = vm.BuildRequest(out var error);
-        return (request, error);
     }
 }

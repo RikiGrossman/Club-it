@@ -96,9 +96,6 @@ public partial class HomePage : ContentPage, IHomeHost
 
 	public Task OpenSettingsAsync() =>
 		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
-
-	public Task OpenAdminAsync() =>
-		MainThread.InvokeOnMainThreadAsync(() => Shell.Current.GoToAsync(Routes.Settings));
 }
 
 public class HomeMinePage(IClubItApi api, ISessionStore session, IDeviceLocation location) : HomePage(api, session, location)

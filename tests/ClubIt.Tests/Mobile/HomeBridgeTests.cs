@@ -10,10 +10,8 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
     private sealed class FakeHost : IHomeHost
     {
         public List<(string Subject, string Text)> Shared { get; } = [];
-        public int AdminOpened { get; private set; }
         public Task ShareTextAsync(string subject, string text) { Shared.Add((subject, text)); return Task.CompletedTask; }
         public int SettingsOpened { get; private set; }
-        public Task OpenAdminAsync() { AdminOpened++; return Task.CompletedTask; }
         public Task OpenSettingsAsync() { SettingsOpened++; return Task.CompletedTask; }
         public List<Uri> Urls { get; } = [];
         public Task OpenUrlAsync(Uri url) { Urls.Add(url); return Task.CompletedTask; }
@@ -114,10 +112,8 @@ public class HomeBridgeTests(ClubItApiFactory factory) : MobileTestBase(factory)
         var (bridge, host) = await BridgeAsync();
 
         await AskAsync(bridge, 1, "send-text", new { subject = "גיבוי", text = "CLUBIT1:abc" });
-        await AskAsync(bridge, 2, "open-admin");
 
         Assert.Equal([("גיבוי", "CLUBIT1:abc")], host.Shared);
-        Assert.Equal(1, host.AdminOpened);
     }
 
     [Fact]
