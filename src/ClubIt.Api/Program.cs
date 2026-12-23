@@ -8,6 +8,7 @@ using ClubIt.Infrastructure.Identity;
 using ClubIt.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -46,6 +47,20 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(1),
             NameClaimType = "name"
+        };
+        // A token outlives a deleted account. Without this check another phone that is still signed in
+        // would save data for an account that no longer exists.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                if (!Guid.TryParse(context.Principal?.FindFirst("sub")?.Value, out var id)
+                    || !await db.Users.AnyAsync(u => u.Id == id, context.HttpContext.RequestAborted))
+                {
+                    context.Fail("The account no longer exists.");
+                }
+            }
         };
     });
 builder.Services.AddAuthorization();
@@ -97,6 +112,9 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+// The web way to delete an account (Google Play asks for one that works without the app).
+app.MapGet("/delete-account", () => Results.Stream(
+    typeof(Program).Assembly.GetManifestResourceStream("delete-account.html")!, "text/html; charset=utf-8")).AllowAnonymous();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 if (app.Configuration.GetValue("Database:InitializeOnStartup", true))

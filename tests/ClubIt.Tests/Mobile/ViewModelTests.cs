@@ -177,4 +177,28 @@ public class ViewModelTests(ClubItApiFactory factory) : MobileTestBase(factory)
 
         Assert.Equal(before, (await api.GetHouseholdAsync()).Id);
     }
+
+    private sealed class FakeLocalData : ILocalData
+    {
+        public bool Cleared { get; private set; }
+        public Task ClearAsync() { Cleared = true; return Task.CompletedTask; }
+    }
+
+    [Fact]
+    public async Task Deleting_the_account_needs_confirmation_then_signs_out_and_clears_the_phone()
+    {
+        var api = await SignedInApiAsync();
+        var local = new FakeLocalData();
+
+        var declining = new ClubSettingsViewModel(api, Session, Navigation, new FakeDialogs(confirm: false), Clipboard, local);
+        await declining.DeleteAccountCommand.ExecuteAsync(null);
+        Assert.True(Session.IsSignedIn);
+        Assert.False(local.Cleared);
+
+        var vm = new ClubSettingsViewModel(api, Session, Navigation, Dialogs, Clipboard, local);
+        await vm.DeleteAccountCommand.ExecuteAsync(null);
+        Assert.False(Session.IsSignedIn);
+        Assert.True(local.Cleared);
+        Assert.True(Navigation.ShowedLogin);
+    }
 }

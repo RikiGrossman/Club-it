@@ -22,6 +22,12 @@ public interface IClipboardService
     Task SetTextAsync(string text);
 }
 
+/// <summary>What the Club it screens keep on the phone (coupons, settings), implemented by the MAUI app.</summary>
+public interface ILocalData
+{
+    Task ClearAsync();
+}
+
 public enum LocationStatus { Ok, PermissionDenied, Unavailable }
 
 /// <summary>A one-off position reading. <see cref="Latitude"/> and <see cref="Longitude"/> are meaningful only when <see cref="Status"/> is Ok.</summary>

@@ -128,6 +128,8 @@ dotnet ef migrations add <Name> --project src/ClubIt.Infrastructure --startup-pr
 | POST | `/api/auth/forgot-password` | שולח למייל קוד איפוס סיסמה בן 6 ספרות. תמיד מחזיר 204, גם אם הכתובת לא רשומה |
 | POST | `/api/auth/reset-password` | `{email, code, newPassword}`: קובע סיסמה חדשה עם הקוד מהמייל |
 | POST | `/api/auth/google` | כניסה עם Google ID token (`idToken`). למשתמש חדש גם `householdName` או `inviteCode` |
+| DELETE | `/api/account` | מחיקת החשבון המחובר והנתונים שלו |
+| POST | `/api/account/delete-code`, `/api/account/delete` | מחיקה בלי האפליקציה, עם קוד שנשלח במייל. הדף: `/delete-account` |
 | GET | `/api/clubs` | כל המועדונים |
 | GET | `/api/household` | משק הבית, קוד ההצטרפות והחברים בו |
 | GET / PUT | `/api/household/clubs` | המועדונים של משק הבית |

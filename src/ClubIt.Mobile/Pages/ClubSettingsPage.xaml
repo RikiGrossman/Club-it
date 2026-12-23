@@ -69,7 +69,9 @@
 
             <Button Text="תנאי שימוש ומדיניות פרטיות" Command="{Binding OpenTermsCommand}" Style="{StaticResource SecondaryButton}" />
             <Button Text="{Binding UserName, StringFormat='התנתקות ({0})'}" Command="{Binding SignOutCommand}"
-                    Style="{StaticResource DangerButton}" Margin="0,0,0,24" />
+                    Style="{StaticResource DangerButton}" />
+            <Button Text="מחיקת החשבון" Command="{Binding DeleteAccountCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource DangerButton}" Margin="0,16,0,24" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

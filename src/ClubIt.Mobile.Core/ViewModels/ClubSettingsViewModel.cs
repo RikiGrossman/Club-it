@@ -15,7 +15,8 @@ public partial class ClubSettingsViewModel(
     ISessionStore session,
     INavigationService navigation,
     IDialogService dialogs,
-    IClipboardService clipboard) : ViewModelBase
+    IClipboardService clipboard,
+    ILocalData? localData = null) : ViewModelBase
 {
     public ObservableCollection<SelectableClub> Clubs { get; } = [];
 
@@ -112,6 +113,31 @@ public partial class ClubSettingsViewModel(
 
     [RelayCommand]
     private Task OpenTermsAsync() => navigation.GoToAsync(Routes.Terms);
+
+    /// <summary>Deletes the account for good, after two confirmations, and clears what this phone kept of it.</summary>
+    [RelayCommand]
+    private async Task DeleteAccountAsync()
+    {
+        if (!await dialogs.ConfirmAsync(
+                "מחיקת החשבון",
+                "יימחקו לתמיד: פרטי החשבון, הקופונים (גם ששיתפתם) ובחירת המועדונים. אם אין אף אחד אחר במשק הבית, גם הוא יימחק.",
+                "המשך")
+            || !await dialogs.ConfirmAsync("בטוחים?", "אי אפשר לשחזר חשבון שנמחק.", "מחיקה לצמיתות"))
+        {
+            return;
+        }
+
+        if (await RunAsync(() => api.DeleteAccountAsync()))
+        {
+            await session.ClearAsync();
+            if (localData is not null)
+            {
+                await localData.ClearAsync();
+            }
+            await navigation.ShowLoginAsync();
+            await dialogs.AlertAsync("החשבון נמחק", "החשבון והנתונים נמחקו.");
+        }
+    }
 
     [RelayCommand]
     private async Task SignOutAsync()

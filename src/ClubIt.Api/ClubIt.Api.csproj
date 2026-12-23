@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Pages\delete-account.html" LogicalName="delete-account.html" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ClubIt.Infrastructure\ClubIt.Infrastructure.csproj" />
   </ItemGroup>
 

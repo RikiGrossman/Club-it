@@ -80,6 +80,7 @@ public static class DependencyInjection
         services.AddSingleton<IClock, IsraelClock>();
         services.AddScoped<JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IAccountDeletion, AccountDeletion>();
         services.AddScoped<IHouseholdMembers, HouseholdMembers>();
 
         return services;

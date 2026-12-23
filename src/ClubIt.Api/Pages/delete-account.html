@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחיקת חשבון – Club it</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px 18px;line-height:1.7;color:#1f1f1f}
+h1{font-size:1.5em}label{display:block;margin-top:14px;font-weight:600}
+input{width:100%;box-sizing:border-box;height:44px;font:inherit;padding:0 12px;border:1.5px solid #bbb;border-radius:8px}
+button{width:100%;height:46px;margin-top:14px;border:0;border-radius:8px;background:#5b3cc4;color:#fff;font:inherit;font-weight:600}
+button.del{background:#b3261e}button:disabled{opacity:.6}#msg{font-weight:600}[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>מחיקת החשבון ב-Club it</h1>
+<p>אפשר למחוק את החשבון גם מתוך האפליקציה: <strong>הגדרות ← מחיקת החשבון</strong>. בלי האפליקציה, ממלאים כאן את המייל שאיתו נרשמתם ומקבלים אליו קוד.</p>
+<p><strong>מה נמחק, לתמיד:</strong> פרטי החשבון, הקופונים ובחירת המועדונים השמורים בשרת, והקופונים ששיתפתם. אם אין אף אחד אחר במשק הבית, גם משק הבית וההטבות שהוזנו בו. משק בית עם חברים נוספים נשאר אצלם.</p>
+<form id="send">
+  <label for="email">אימייל</label>
+  <input id="email" type="email" required dir="ltr" autocomplete="email">
+  <button type="submit">שלחו לי קוד</button>
+</form>
+<form id="confirm" hidden>
+  <label for="code">הקוד מהמייל</label>
+  <input id="code" required dir="ltr" inputmode="numeric" autocomplete="one-time-code">
+  <button class="del" type="submit">מחיקת החשבון לצמיתות</button>
+</form>
+<p id="msg" role="status" aria-live="polite"></p>
+<p>אם לא מצליחים, אפשר לפנות אל <a href="mailto:support.baktanaenglish@gmail.com">support.baktanaenglish@gmail.com</a>. <a href="https://clubit-privacy.onrender.com/">מדיניות הפרטיות</a></p>
+<script>
+const $=id=>document.getElementById(id);
+async function post(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.ok)return;
+  let p={};try{p=await r.json()}catch(e){}
+  const first=p.errors?Object.values(p.errors)[0]:null;
+  throw new Error(r.status===429?"יותר מדי ניסיונות. נסו שוב בעוד דקה.":(first&&first[0])||p.title||"הבקשה לא הצליחה. נסו שוב.");
+}
+function wire(form,run){
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();const b=form.querySelector("button");b.disabled=true;$("msg").textContent="שולח...";
+    try{await run()}catch(err){$("msg").textContent=err instanceof TypeError?"אין חיבור לשרת. נסו שוב בעוד רגע.":err.message}
+    b.disabled=false;
+  });
+}
+wire($("send"),async()=>{
+  await post("/api/account/delete-code",{email:$("email").value.trim()});
+  $("confirm").hidden=false;$("msg").textContent="אם המייל רשום אצלנו, נשלח אליו קוד. כדאי לבדוק גם בספאם.";
+});
+wire($("confirm"),async()=>{
+  await post("/api/account/delete",{email:$("email").value.trim(),code:$("code").value.trim()});
+  $("send").hidden=true;$("confirm").hidden=true;$("msg").textContent="החשבון והנתונים נמחקו.";
+});
+</script>
+</body>
+</html>

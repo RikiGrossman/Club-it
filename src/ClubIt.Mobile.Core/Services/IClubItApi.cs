@@ -18,6 +18,9 @@ public interface IClubItApi
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
     Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Deletes the signed-in account and its data on the server.</summary>
+    Task DeleteAccountAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The signed-in person's coupons and club picks, kept with the account.</summary>
     Task<WalletDto> GetWalletAsync(CancellationToken cancellationToken = default);
     Task ReplaceWalletAsync(System.Text.Json.JsonElement data, CancellationToken cancellationToken = default);
