@@ -19,6 +19,8 @@ public static class LaunchRequest
         }
     }
 
+    public static bool IsWaiting => _pending is not null;
+
     /// <summary>The waiting target, once.</summary>
     public static string? Take() => Interlocked.Exchange(ref _pending, null);
 }

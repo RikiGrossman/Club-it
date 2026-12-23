@@ -69,24 +69,7 @@ public partial class HomePage : ContentPage, IHomeHost
 	{
 		try
 		{
-			// The page may still be loading when the app was just started.
-			for (var i = 0; i < 70; i++)
-			{
-				await Task.Delay(i < 50 ? 100 : 1000);
-				try
-				{
-					var answer = await MainThread.InvokeOnMainThreadAsync(() =>
-						Web.EvaluateJavaScriptAsync("window.__focusSearch?window.__focusSearch():'wait'"));
-					if (answer?.Contains("done") == true)
-					{
-						break;
-					}
-				}
-				catch (Exception)
-				{
-					// The page is not ready yet: try again.
-				}
-			}
+			await RunWhenReadyAsync("window.__focusSearch?window.__focusSearch():'wait'");
 #if ANDROID
 			// Focusing from the page does not open the keyboard without a touch, so the phone opens it.
 			await Task.Delay(150);
@@ -104,6 +87,45 @@ public partial class HomePage : ContentPage, IHomeHost
 		catch (Exception)
 		{
 			// The search screen is open anyway; a touch on the field brings the keyboard.
+		}
+	}
+
+	/// <summary>Starts watching whether the person touches the page or types in it.</summary>
+	public Task ResetTouchedAsync() =>
+		MainThread.InvokeOnMainThreadAsync(() => Web.EvaluateJavaScriptAsync("window.__touched=false"));
+
+	public async Task<bool> WasTouchedAsync()
+	{
+		var answer = await MainThread.InvokeOnMainThreadAsync(() =>
+			Web.EvaluateJavaScriptAsync("window.__touched?'yes':'no'"));
+		return answer?.Contains("yes") == true;
+	}
+
+	/// <summary>Shows a mall's benefits (the app was opened inside it).</summary>
+	public Task ShowMallAsync(int id, string name)
+	{
+		var mall = JsonSerializer.Serialize(new { id, name });
+		return RunWhenReadyAsync($"window.__openMall?window.__openMall({mall}):'wait'");
+	}
+
+	/// <summary>Runs a page function that answers "done", waiting for the page to load if the app was just started.</summary>
+	private async Task RunWhenReadyAsync(string script)
+	{
+		for (var i = 0; i < 70; i++)
+		{
+			await Task.Delay(i < 50 ? 100 : 1000);
+			try
+			{
+				var answer = await MainThread.InvokeOnMainThreadAsync(() => Web.EvaluateJavaScriptAsync(script));
+				if (answer?.Contains("done") == true)
+				{
+					return;
+				}
+			}
+			catch (Exception)
+			{
+				// The page is not ready yet: try again.
+			}
 		}
 	}
 

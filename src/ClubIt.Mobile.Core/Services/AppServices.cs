@@ -37,6 +37,9 @@ public record LocationResult(LocationStatus Status, double Latitude = 0, double 
 public interface IDeviceLocation
 {
     Task<LocationResult> GetCurrentAsync();
+
+    /// <summary>Like <see cref="GetCurrentAsync"/>, but never shows the permission question: without the permission it is denied.</summary>
+    Task<LocationResult> GetIfAllowedAsync();
 }
 
 public static class Routes
