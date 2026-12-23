@@ -1,0 +1,23 @@
+namespace ClubIt.Mobile.Core.Services;
+
+/// <summary>Which screen a tap outside the app (a notification, the widget) asked for, until the app can show it.</summary>
+public static class LaunchRequest
+{
+    /// <summary>The intent extra that carries the target.</summary>
+    public const string Extra = "clubit_open";
+
+    public const string Coupons = "mine";
+
+    private static string? _pending;
+
+    public static void Set(string? target)
+    {
+        if (target is Coupons)
+        {
+            _pending = target;
+        }
+    }
+
+    /// <summary>The waiting target, once.</summary>
+    public static string? Take() => Interlocked.Exchange(ref _pending, null);
+}

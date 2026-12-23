@@ -21,7 +21,8 @@ public interface IHomeHost
 /// per request, <c>{id, op, args}</c>; each gets one JSON answer back with the same <c>id</c>.
 /// Plain strings both ways, so nothing depends on the WebView's own serialization.
 /// </summary>
-public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host, IDeviceLocation? location = null)
+public class HomeBridge(
+    IClubItApi api, ISessionStore session, IHomeHost host, IDeviceLocation? location = null, ICouponReminders? reminders = null)
 {
     /// <summary>Handles one message from the page. Returns the JSON answer, or null if the message was not understood.</summary>
     public async Task<string?> HandleAsync(string message, CancellationToken cancellationToken = default)
@@ -101,6 +102,14 @@ public class HomeBridge(IClubItApi api, ISessionStore session, IHomeHost host, I
                     answer["ok"] = true;
                     answer["status"] = mallStatus;
                     answer["text"] = mallText;
+                    break;
+
+                case "reminders":
+                    if (reminders is not null)
+                    {
+                        await reminders.UpdateAsync(CouponReminderPlan.Parse(args["coupons"]?.GetValue<string>()));
+                        answer["ok"] = true;
+                    }
                     break;
 
                 case "send-text":

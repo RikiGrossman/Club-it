@@ -29,6 +29,7 @@ public static class MauiProgram
 		services.AddSingleton<IClubItApi>(sp => sp.GetRequiredService<ClubItApiClient>());
 #if ANDROID
 		services.AddSingleton<IGoogleSignIn, GoogleSignInService>();
+		services.AddSingleton<ICouponReminders, CouponReminders>();
 #endif
 
 		services.AddTransient<LoginViewModel>();

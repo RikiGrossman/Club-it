@@ -39,6 +39,7 @@ public partial class App : Application
 			if (_session.IsSignedIn)
 			{
 				await _navigation.ShowMainAsync();
+				await OpenRequestedAsync();
 			}
 			else
 			{
@@ -46,7 +47,20 @@ public partial class App : Application
 			}
 		};
 		// Offer a newer APK when the app opens and whenever it comes back to the foreground.
-		window.Activated += async (_, _) => await Services.AppUpdater.CheckAsync();
+		window.Activated += async (_, _) =>
+		{
+			await OpenRequestedAsync();
+			await Services.AppUpdater.CheckAsync();
+		};
 		return window;
+	}
+
+	/// <summary>Opens the screen a notification or the widget asked for, once someone is signed in.</summary>
+	private async Task OpenRequestedAsync()
+	{
+		if (_session.IsSignedIn && LaunchRequest.Take() is { } target)
+		{
+			await _navigation.GoToAsync("//main/" + (target == LaunchRequest.Coupons ? "mine" : "home"));
+		}
 	}
 }

@@ -6,6 +6,9 @@
 	<!-- Position is read once, only while the app is open, to find the mall (Services/DeviceLocation.cs). -->
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+	<!-- Reminders before a coupon expires (Platforms/Android/CouponReminders.cs), set again after a restart. -->
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 	<!-- Android 11+: lets the app open redeem links in the browser or in the club's app. -->
 	<queries>
 		<intent>
