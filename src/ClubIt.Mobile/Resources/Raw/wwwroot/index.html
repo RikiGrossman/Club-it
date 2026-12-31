@@ -153,10 +153,14 @@ h2{font-size:22px;margin:18px 0 6px}
         <input type="hidden" id="m-id">
         <label for="m-name">מה זה</label>
         <input class="fld" id="m-name" required placeholder="למשל: תו מולטיפאס, שובר שופרסל">
-        <label for="m-kind">סוג</label>
+        <label for="m-kind">איזה סוג תו או שובר</label>
         <select class="fld" id="m-kind">
           <option value="">שובר, תו או כרטיס אחר</option>
+          <option value="tavzahav">תו הזהב</option>
+          <option value="tavplus">תו פלוס</option>
+          <option value="tavmale">התו המלא</option>
           <option value="multipass">מולטיפאס</option>
+          <option value="buyme">BUYME</option>
         </select>
         <label for="m-num">מספר הקופון או הכרטיס (לא חובה)</label>
         <input class="fld" id="m-num" dir="ltr" autocomplete="off" inputmode="numeric" placeholder="המספר המלא שעל הכרטיס או בהודעה">
@@ -665,13 +669,26 @@ const expired=m=>m.exp&&m.exp<today();
 const fmtDate=d=>d?d.split("-").reverse().join("."):"";
 function mineMatch(q){
   const words=q.split(" ");
-  return store.mine.concat(sharedCoupons()).filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+(isMP(m)?" מולטיפאס מולטיפס multipass":"")+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))})
+  return store.mine.concat(sharedCoupons()).filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+" "+kindWords(m)+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))})
     .sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
 }
 const safeLink=u=>/^https?:\/\/[^\s]+$/i.test(u||"");
 /* מולטיפאס: דף בדיקת היתרה הרשמי (נבדק ב-13.12.2026, מבקש רק את מספר הכרטיס המלא) */
 const MP_BAL="https://multipass.co.il/GetBalance";
-const isMP=m=>m.kind==="multipass"||/מולטיפ|multipass/i.test(m.name||"");
+/* סוגי תווים: [שם לתצוגה, מילים נוספות לחיפוש, זיהוי לפי שם הקופון]. לסוג חדש: שורה כאן ואפשרות ברשימה #m-kind */
+const KINDS={
+  tavzahav:["תו הזהב","tav hazahav",/תו ה?זהב/],
+  tavplus:["תו פלוס","tav plus",/תו פלוס|tav ?plus/i],
+  tavmale:["התו המלא","תו מלא",/תו ה?מלא/],
+  multipass:["מולטיפאס","מולטיפס multipass",/מולטיפ|multipass/i],
+  buyme:["BUYME","ביימי באיימי",/buy ?me|ביי ?מי/i]
+};
+const okKind=k=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(KINDS,k)?k:"";
+const kindInName=n=>Object.keys(KINDS).find(k=>KINDS[k][2].test(n||""))||"";
+/* מה שנבחר בטופס; קופון בלי בחירה מזוהה לפי השם */
+const kindOf=m=>okKind(m.kind)||kindInName(m.name);
+const kindWords=m=>{const k=KINDS[kindOf(m)];return k?k[0]+" "+k[1]:""};
+const isMP=m=>kindOf(m)==="multipass";
 const cleanNum=v=>String(v||"").trim().replace(/\s+/g," ");
 const fmtNum=v=>/^[\d\s-]+$/.test(v)&&v.replace(/\D/g,"").length>6?v.replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 "):v;
 /* חלון אישור בתוך הדף (confirm/alert של הדפדפן לא תמיד נפתחים בתוך האפליקציה) */
@@ -696,7 +713,7 @@ function mineCard(m,withActs){
   const used=m.bal!==""&&Number(m.bal)<=0;
   const tag=expired(m)?`<span class="tag t-old">פג תוקף</span>`:used?`<span class="tag t-old">נוצל</span>`:`<span class="tag t-mine">${m.owner?"של "+esc(m.owner):"שלי"}</span>`;
   return `<article class="mine" data-id="${m.id}"><div>
-    <div class="meta">${tag}${m.exp?`<span class="tag t-pl">עד ${esc(fmtDate(m.exp))}</span>`:""}</div>
+    <div class="meta">${tag}${kindOf(m)?`<span class="tag t-pl">${esc(KINDS[kindOf(m)][0])}</span>`:""}${m.exp?`<span class="tag t-pl">עד ${esc(fmtDate(m.exp))}</span>`:""}</div>
     <h3 class="brand">${esc(m.name)}</h3>
     ${st?`<p class="what">מממשים ב: ${esc(st)}</p>`:""}
     ${m.num?`<div class="num"><span class="lbl">מספר</span><b>${esc(fmtNum(m.num))}</b><button class="mini" type="button" data-copy="num" data-cid="${m.id}">העתקה</button></div>`:""}
@@ -743,7 +760,7 @@ $("#addform").addEventListener("submit",e=>{
   save();resetForm();renderMine();
 });
 $("#m-cancel").addEventListener("click",resetForm);
-$("#m-name").addEventListener("input",()=>{if(/מולטיפ|multipass/i.test($("#m-name").value))$("#m-kind").value="multipass"});
+$("#m-name").addEventListener("input",()=>{const k=kindInName($("#m-name").value);if(k)$("#m-kind").value=k});
 /* העתקה והצגת קוד, גם ברשימה וגם בחיפוש */
 /* בתוך האפליקציה המלאה הדף לא פותח חלונות חדשים: קישורים חיצוניים נפתחים דרך הטלפון */
 document.addEventListener("click",e=>{
@@ -764,7 +781,7 @@ function startEdit(id){
   const go=()=>{
     $("#m-id").value=m.id;$("#m-name").value=m.name;$("#m-bal").value=m.bal;$("#m-stores").value=(m.stores||[]).join(", ");
     $("#m-link").value=m.link||"";$("#m-exp").value=m.exp||"";$("#m-note").value=m.note||"";
-    $("#m-kind").value=isMP(m)?"multipass":"";$("#m-num").value=m.num||"";$("#m-code").value=m.code||"";$("#m-share").checked=m.shared!==false;
+    $("#m-kind").value=kindOf(m);$("#m-num").value=m.num||"";$("#m-code").value=m.code||"";$("#m-share").checked=m.shared!==false;
     $("#formtitle").textContent="עריכת "+m.name;$("#m-cancel").hidden=false;$("#addbox").open=true;
     $("#addbox").scrollIntoView({behavior:"smooth",block:"start"});$("#m-name").focus();};
   if(location.hash.slice(1)!=="mine"){addEventListener("hashchange",()=>setTimeout(go,0),{once:true});location.hash="mine"}else go();
@@ -838,7 +855,7 @@ $("#bk-restore").addEventListener("click",()=>{
     const bal=m.bal===""||m.bal==null?"":Math.max(0,Number(m.bal)||0);
     store.mine.push({id,name:str(m.name),stores:Array.isArray(m.stores)?m.stores.filter(x=>typeof x==="string"):[],bal,
       link:safeLink(m.link)?m.link:"",exp:/^\d{4}-\d{2}-\d{2}$/.test(m.exp||"")?m.exp:"",note:str(m.note),
-      kind:m.kind==="multipass"?"multipass":"",num:str(m.num),code:str(m.code)});
+      kind:okKind(m.kind),num:str(m.num),code:str(m.code)});
     have.add(id);added++;
   }
   if(d.on&&typeof d.on==="object")for(const k of Object.keys(CLUBS))if(typeof d.on[k]==="boolean"&&!(k in store.on))store.on[k]=d.on[k];
@@ -873,7 +890,7 @@ function cleanShared(list,ownerId,owner){
     stores:Array.isArray(m.stores)?m.stores.filter(x=>typeof x==="string").map(x=>x.slice(0,100)).slice(0,20):[],
     bal:m.bal===""||m.bal==null?"":Math.max(0,Number(m.bal)||0),
     link:safeLink(str(m.link))?str(m.link):"",exp:/^\d{4}-\d{2}-\d{2}$/.test(m.exp||"")?m.exp:"",note:str(m.note),
-    kind:m.kind==="multipass"?"multipass":"",num:str(m.num),code:str(m.code)}));
+    kind:okKind(m.kind),num:str(m.num),code:str(m.code)}));
 }
 function sharedCoupons(){return store.share&&Array.isArray(store.share.others)?store.share.others.flatMap(o=>o.coupons):[]}
 const findCoupon=id=>store.mine.find(x=>x.id===id)||sharedCoupons().find(x=>x.id===id);
