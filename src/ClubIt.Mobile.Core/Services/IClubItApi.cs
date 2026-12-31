@@ -18,6 +18,9 @@ public interface IClubItApi
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
     Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Tells the server why "Sign in with Google" did not finish on this phone (for its log).</summary>
+    Task ReportGoogleFailureAsync(GoogleSignInFailureRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Deletes the signed-in account and its data on the server.</summary>
     Task DeleteAccountAsync(CancellationToken cancellationToken = default);
 

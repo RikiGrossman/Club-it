@@ -47,6 +47,9 @@ public class ClubItApiClient(HttpClient http, ISessionStore session, IServerSett
     public Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken cancellationToken = default) =>
         SendAsync<AuthResponse>(HttpMethod.Post, "api/auth/google", request, cancellationToken);
 
+    public Task ReportGoogleFailureAsync(GoogleSignInFailureRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<object?>(HttpMethod.Post, "api/auth/google-failure", request, cancellationToken);
+
     public Task DeleteAccountAsync(CancellationToken cancellationToken = default) =>
         SendAsync<object?>(HttpMethod.Delete, "api/account", null, cancellationToken);
 

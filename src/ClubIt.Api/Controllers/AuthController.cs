@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ClubIt.Api.Infrastructure;
 using ClubIt.Application.Abstractions;
 using ClubIt.Contracts.Auth;
@@ -10,7 +11,7 @@ namespace ClubIt.Api.Controllers;
 [Route("api/auth")]
 [AllowAnonymous]
 [EnableRateLimiting(RateLimitPolicies.Auth)]
-public class AuthController(IAuthService auth) : ApiControllerBase
+public partial class AuthController(IAuthService auth, ILogger<AuthController> logger) : ApiControllerBase
 {
     /// <summary>Registers a user and creates a new household, or joins an existing one with an invite code.</summary>
     [HttpPost("register")]
@@ -21,6 +22,25 @@ public class AuthController(IAuthService auth) : ApiControllerBase
     [HttpPost("google")]
     public async Task<ActionResult<AuthResponse>> Google(GoogleLoginRequest request, CancellationToken cancellationToken) =>
         await auth.GoogleLoginAsync(request, cancellationToken);
+
+    /// <summary>Writes to the log why "Sign in with Google" did not finish on a phone. Keeps nothing else.</summary>
+    [HttpPost("google-failure")]
+    public IActionResult GoogleFailure(GoogleSignInFailureRequest request)
+    {
+        logger.LogWarning("Google sign-in did not finish on a phone: {Kind} after {Seconds}s. {Detail}",
+            Clean(request.Kind, 40), request.Seconds, Clean(request.Detail, 400));
+        return NoContent();
+    }
+
+    // The text comes from outside: one line, short, and without anything that looks like an email address.
+    private static string Clean(string? text, int max)
+    {
+        var line = EmailLike().Replace(new string((text ?? string.Empty).Select(c => char.IsControl(c) ? ' ' : c).ToArray()), "(email)");
+        return line.Length > max ? line[..max] : line;
+    }
+
+    [GeneratedRegex(@"[^\s@]+@[^\s@]+")]
+    private static partial Regex EmailLike();
 
     /// <summary>Signs in and returns a JWT.</summary>
     [HttpPost("login")]

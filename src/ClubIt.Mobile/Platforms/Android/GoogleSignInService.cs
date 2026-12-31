@@ -23,6 +23,8 @@ public class GoogleSignInService : IGoogleSignIn
 
     public bool IsAvailable => WebClientId.Length > 0;
 
+    public string? LastAttempt { get; private set; }
+
     public async Task<string?> GetIdTokenAsync(CancellationToken cancellationToken = default)
     {
         var activity = Platform.CurrentActivity
@@ -33,6 +35,7 @@ public class GoogleSignInService : IGoogleSignIn
             .SetServerClientId(WebClientId)
             .Build();
 
+        LastAttempt = $"{Build.Manufacturer} {Build.Model}, Android {Build.VERSION.Release}";
         var (result, noAccount) = await RequestAsync(activity, option, cancellationToken);
         if (noAccount)
         {
@@ -68,7 +71,7 @@ public class GoogleSignInService : IGoogleSignIn
     /// One request to the Credential Manager. The result is null when the person closed the picker;
     /// NoAccount is true when the short account sheet had no account to offer.
     /// </summary>
-    private static async Task<(Java.Lang.Object? Result, bool NoAccount)> RequestAsync(
+    private async Task<(Java.Lang.Object? Result, bool NoAccount)> RequestAsync(
         Android.App.Activity activity, CredentialOption option, CancellationToken cancellationToken)
     {
         var request = new GetCredentialRequest.Builder()
@@ -78,6 +81,7 @@ public class GoogleSignInService : IGoogleSignIn
         var done = new TaskCompletionSource<Java.Lang.Object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var callback = new Callback(done);
         var manager = ICredentialManager.Companion.Create(activity);
+        LastAttempt += option is GetGoogleIdOption ? "; account sheet" : "; full dialog";
         manager.GetCredentialAsync(activity, request, new CancellationSignal(), ContextCompat.GetMainExecutor(activity)!, callback);
 
         try
@@ -88,11 +92,20 @@ public class GoogleSignInService : IGoogleSignIn
         {
             return (null, true);
         }
+        finally
+        {
+            if (callback.Error is { } error)
+            {
+                LastAttempt += $" -> {error}";
+            }
+        }
     }
 
     private sealed class Callback(TaskCompletionSource<Java.Lang.Object?> done) : Java.Lang.Object, ICredentialManagerCallback
     {
         public bool NoAccount { get; private set; }
+
+        public string? Error { get; private set; }
 
         public void OnResult(Java.Lang.Object? result) => done.TrySetResult(result);
 
@@ -100,6 +113,7 @@ public class GoogleSignInService : IGoogleSignIn
         {
             // The error arrives as a plain Java object, so it is told apart by its class name.
             var kind = error?.Class?.Name ?? string.Empty;
+            Error = error?.ToString()?.Replace("androidx.credentials.exceptions.", string.Empty, StringComparison.Ordinal);
             if (kind.EndsWith("GetCredentialCancellationException", StringComparison.Ordinal))
             {
                 done.TrySetResult(null); // the person closed the picker

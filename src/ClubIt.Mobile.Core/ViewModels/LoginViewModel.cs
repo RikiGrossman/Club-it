@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ClubIt.Contracts.Auth;
 using ClubIt.Mobile.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -218,10 +219,23 @@ public partial class LoginViewModel : ViewModelBase
     }
 
     /// <summary>How long the Google account picker may stay open without answering.</summary>
-    public TimeSpan GoogleTimeout { get; set; } = TimeSpan.FromSeconds(60);
+    public TimeSpan GoogleTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>How long saving the signed-in session on the phone may take.</summary>
     public TimeSpan SaveSessionTimeout { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>Best effort, in the background: a failed report must not add a second error on the screen.</summary>
+    private async Task ReportGoogleFailureAsync(string kind, TimeSpan took)
+    {
+        try
+        {
+            await _api.ReportGoogleFailureAsync(new GoogleSignInFailureRequest(kind, (int)took.TotalSeconds, _google?.LastAttempt));
+        }
+        catch (Exception)
+        {
+            // Nothing to do: the sign-in message is already on the screen.
+        }
+    }
 
     /// <summary>
     /// Sign in with Google. Someone who already has an account just signs in; a new person fills in the
@@ -249,6 +263,7 @@ public partial class LoginViewModel : ViewModelBase
         // The phone's account picker can fail to report back at all, which used to leave the screen waiting
         // for ever with nothing on it. Show that we are waiting, and give up after a while.
         string? idToken;
+        var clock = Stopwatch.StartNew();
         IsBusy = true;
         ErrorMessage = null;
         InfoMessage = "פותח את בורר החשבונות של Google...";
@@ -260,10 +275,12 @@ public partial class LoginViewModel : ViewModelBase
         catch (GoogleSignInException e)
         {
             ErrorMessage = e.Message;
+            _ = ReportGoogleFailureAsync("error", clock.Elapsed);
             return;
         }
         catch (OperationCanceledException)
         {
+            _ = ReportGoogleFailureAsync("no-answer", clock.Elapsed);
             ErrorMessage = "בורר החשבונות של Google לא ענה. נסו שוב, ואם זה חוזר, סגרו את האפליקציה ופתחו אותה מחדש, או היכנסו עם אימייל וסיסמה.";
             return;
         }
@@ -275,6 +292,8 @@ public partial class LoginViewModel : ViewModelBase
 
         if (idToken is null)
         {
+            // Also reported: Google sometimes answers "closed by the person" when it failed by itself.
+            _ = ReportGoogleFailureAsync("closed", clock.Elapsed);
             return; // the person closed the account picker
         }
 

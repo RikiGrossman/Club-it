@@ -11,6 +11,9 @@ public interface IGoogleSignIn
 
     /// <summary>Shows the account picker. Null when the person closed it; throws <see cref="GoogleSignInException"/> on failure.</summary>
     Task<string?> GetIdTokenAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>A technical line about the last attempt (phone, which window, the error), with no account details.</summary>
+    string? LastAttempt => null;
 }
 
 /// <summary>A failed Google sign-in, with a message in Hebrew that can be shown as is.</summary>

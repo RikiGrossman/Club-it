@@ -226,4 +226,13 @@ public class AuthTests(ClubItApiFactory factory) : ApiTestBase(factory)
         var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(email, "Password1"), Json);
         await EnsureStatusAsync(login, HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task A_phone_can_report_why_Google_sign_in_did_not_finish_without_signing_in()
+    {
+        var response = await Factory.CreateClient().PostAsJsonAsync("/api/auth/google-failure",
+            new GoogleSignInFailureRequest("closed", 75, "Phone, Android 15; full dialog\n-> user@example.com"), Json);
+
+        await EnsureStatusAsync(response, HttpStatusCode.NoContent);
+    }
 }
