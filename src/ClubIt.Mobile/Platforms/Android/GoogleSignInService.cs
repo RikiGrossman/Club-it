@@ -15,6 +15,7 @@ namespace ClubIt.Mobile.Services;
 public class GoogleSignInService : IGoogleSignIn
 {
     private const string GoogleIdTokenType = "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL";
+    private const string GoogleButtonTokenType = "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL";
 
     private static readonly string WebClientId = typeof(GoogleSignInService).Assembly
         .GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -31,19 +32,24 @@ public class GoogleSignInService : IGoogleSignIn
             .SetFilterByAuthorizedAccounts(false)
             .SetServerClientId(WebClientId)
             .Build();
-        var request = new GetCredentialRequest.Builder()
-            .AddCredentialOption(option)
-            .Build();
 
-        var done = new TaskCompletionSource<Java.Lang.Object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var callback = new Callback(done);
-        var manager = ICredentialManager.Companion.Create(activity);
-        manager.GetCredentialAsync(activity, request, new CancellationSignal(), ContextCompat.GetMainExecutor(activity)!, callback);
+        var (result, noAccount) = await RequestAsync(activity, option, cancellationToken);
+        if (noAccount)
+        {
+            // The short account sheet sometimes finds nothing although the phone has a Google account.
+            // Google's full "Sign in with Google" dialog also lets the person add or confirm an account.
+            var button = new GetSignInWithGoogleOption.Builder(WebClientId).Build();
+            (result, _) = await RequestAsync(activity, button, cancellationToken);
+        }
 
-        var result = await done.Task.WaitAsync(cancellationToken);
+        if (result is null)
+        {
+            return null; // the person closed the picker
+        }
+
         if (result is not GetCredentialResponse response
             || response.Credential is not CustomCredential credential
-            || credential.Type != GoogleIdTokenType)
+            || (credential.Type != GoogleIdTokenType && credential.Type != GoogleButtonTokenType))
         {
             throw new GoogleSignInException("הכניסה עם Google לא הצליחה. נסו שוב.");
         }
@@ -58,8 +64,36 @@ public class GoogleSignInService : IGoogleSignIn
         }
     }
 
+    /// <summary>
+    /// One request to the Credential Manager. The result is null when the person closed the picker;
+    /// NoAccount is true when the short account sheet had no account to offer.
+    /// </summary>
+    private static async Task<(Java.Lang.Object? Result, bool NoAccount)> RequestAsync(
+        Android.App.Activity activity, ICredentialOption option, CancellationToken cancellationToken)
+    {
+        var request = new GetCredentialRequest.Builder()
+            .AddCredentialOption(option)
+            .Build();
+
+        var done = new TaskCompletionSource<Java.Lang.Object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callback = new Callback(done);
+        var manager = ICredentialManager.Companion.Create(activity);
+        manager.GetCredentialAsync(activity, request, new CancellationSignal(), ContextCompat.GetMainExecutor(activity)!, callback);
+
+        try
+        {
+            return (await done.Task.WaitAsync(cancellationToken), false);
+        }
+        catch (GoogleSignInException) when (callback.NoAccount && option is GetGoogleIdOption)
+        {
+            return (null, true);
+        }
+    }
+
     private sealed class Callback(TaskCompletionSource<Java.Lang.Object?> done) : Java.Lang.Object, ICredentialManagerCallback
     {
+        public bool NoAccount { get; private set; }
+
         public void OnResult(Java.Lang.Object? result) => done.TrySetResult(result);
 
         public void OnError(Java.Lang.Object? error)
@@ -72,6 +106,7 @@ public class GoogleSignInService : IGoogleSignIn
                 return;
             }
 
+            NoAccount = kind.EndsWith("NoCredentialException", StringComparison.Ordinal);
             done.TrySetException(new GoogleSignInException(MessageFor(kind, error)));
         }
 
