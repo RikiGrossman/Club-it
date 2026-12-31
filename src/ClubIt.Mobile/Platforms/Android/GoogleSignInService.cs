@@ -69,7 +69,7 @@ public class GoogleSignInService : IGoogleSignIn
     /// NoAccount is true when the short account sheet had no account to offer.
     /// </summary>
     private static async Task<(Java.Lang.Object? Result, bool NoAccount)> RequestAsync(
-        Android.App.Activity activity, ICredentialOption option, CancellationToken cancellationToken)
+        Android.App.Activity activity, CredentialOption option, CancellationToken cancellationToken)
     {
         var request = new GetCredentialRequest.Builder()
             .AddCredentialOption(option)
