@@ -661,15 +661,24 @@ function render(){
   $("#sub").textContent=clubs.length?"הטבות מ"+(clubs.length>1?clubs.slice(0,-1).join(", ")+" ו"+clubs.at(-1):clubs[0])+", במקום אחד":"אין מועדון פעיל. אפשר להדליק אחד במועדונים שלי";
   $("#cnt").textContent=q?(r.length?`${cnt(r.length)} ל"${$("#q").value.trim()}"`:""):cnt(r.length);
   const mine=q?mineMatch(q):[];
-  $("#res").innerHTML=(mine.length?`<p class="sec">מהקופונים שלך</p>${mine.map(m=>mineCard(m,true)).join("")}<p class="sec">הטבות מהמועדונים</p>`:"")+(r.length?r.map(card).join(""):`<div class="empty">לא מצאתי הטבה ל"${esc($("#q").value.trim())}" במועדונים שבחרת.<br>כדאי לנסות שם אחר של החנות, או לבדוק אם כל המועדונים דלוקים.</div>`);
+  $("#res").innerHTML=(mine.length?`<p class="sec">מהקופונים שלך</p>${mine.map(m=>mineCard(m,true,q)).join("")}<p class="sec">הטבות מהמועדונים</p>`:"")+(r.length?r.map(card).join(""):`<div class="empty">לא מצאתי הטבה ל"${esc($("#q").value.trim())}" במועדונים שבחרת.<br>כדאי לנסות שם אחר של החנות, או לבדוק אם כל המועדונים דלוקים.</div>`);
 }
 /* ===== הקופונים שלי ===== */
 const today=()=>new Date().toISOString().slice(0,10);
 const expired=m=>m.exp&&m.exp<today();
 const fmtDate=d=>d?d.split("-").reverse().join("."):"";
+/* "אדידס (Adidas)" הם שני שמות לאותה חנות */
+let tavNames;
+function tavStore(q){
+  if(q.length<2)return "";
+  tavNames=tavNames||TAV_STORES.split("|").flatMap(s=>s.split(/[()]/)).map(s=>s.trim()).filter(Boolean).map(s=>[s," "+norm(s)+" "]);
+  /* שם זהה קודם, ואז שמות שמתחילים במה שחיפשו; עד שלושה, כדי שלא יוצג רק סניף האונליין */
+  const rank=n=>n===" "+q+" "?0:n.startsWith(" "+q)?1:2;
+  return tavNames.filter(n=>n[1].includes(" "+q)).sort((x,y)=>rank(x[1])-rank(y[1])).slice(0,3).map(n=>n[0]).join(", ");
+}
 function mineMatch(q){
   const words=q.split(" ");
-  return store.mine.concat(sharedCoupons()).filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+" "+kindWords(m)+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))})
+  return store.mine.concat(sharedCoupons()).filter(m=>{const h=norm(m.name+" "+(m.stores||[]).join(" ")+" "+(m.note||"")+" "+kindWords(m)+" "+String(m.num||"").replace(/\D/g,""));return words.every(w=>h.includes(w))||(kindOf(m)==="tavzahav"&&!!tavStore(q))})
     .sort((a,b)=>(expired(a)?1:0)-(expired(b)?1:0));
 }
 const safeLink=u=>/^https?:\/\/[^\s]+$/i.test(u||"");
@@ -689,6 +698,10 @@ const kindInName=n=>Object.keys(KINDS).find(k=>KINDS[k][2].test(n||""))||"";
 const kindOf=m=>okKind(m.kind)||kindInName(m.name);
 const kindWords=m=>{const k=KINDS[kindOf(m)];return k?k[0]+" "+k[1]:""};
 const isMP=m=>kindOf(m)==="multipass";
+/* החנויות שמקבלות תו הזהב. נאספו ב-16.11.2026 מהאתר הרשמי של תו הזהב, כפי שפורסמו ב-smartvoucher.org/gift-cards/tav-hazahav.
+   רשתות מצטרפות ועוזבות, ולכן צריך לרענן מדי פעם (גם את TAV_DATE). */
+const TAV_DATE="16.11.2026";
+const TAV_STORES="א'גנדה|אגאדיר|אדידס (Adidas)|אהבה קטנה|אוטו דיפו|און|אופטיקנה (OPTICANA)|אורבן|אוריגינלס|אושקוש|אי אנד גי|אי די דיזיין|איב רושה (YVES ROCHER)|איב רושה אונליין|אייס (Ace)|אייס קיוב (ICE CUBE)|אייצ' אנד או|אייצ' אנד או ברנד קולקשיין|אייצ' אנד אם|אייץ' אנד אם (H&M)|אייצ' אנד הום|איירי (Aerie)|אינטימה (INTIMA)|אלדו (Aldo)|אלוף ספורט|אמור|אמפוריו ארמני|אמפוריום (EMPORIUM)|אמריקן איגל (American Eagle)|אנדר ארמור (Under Armour)|אסיקס (asics)|אפרודיטה (Afrodita)|אפריל (APRIL)|אקס-איי מוביליטי|אריסטו שמט|ארמני-אקסציינג|ארקיע|בוגארט|בודי שופ|בוניטה דה מאס|בוס|בורגר פאזל|בורדריידרס (Boardriders)|בי יוניק|בי פארם (Be)|ביגוד|בייביסטאר|בילבונג (Billabong)|בימבה אי לולה (BIMBA Y LOLA)|ביתילי|בר איטליה|בראוני|ג'אמפ אנד עונות|ג'אמפ עונות (JUMP & ONOT)|ג'י קונספט סטור|ג'ק קובה (JACK KUBA)|גאנט (GANT)|גאס|גבי שחק עיצובים|גוד מרקט|גולברי|גולדה|גולף (Golf)|גולף אנד קו (Golf&Co)|גולף אנד קידס|גולף קידס (Golf Kids)|גוסטינו|גורילה בת ים|גט-פרו|גלי (Gali)|דה נורת' פייס (THE NORTH FACE)|דה צ'ילדרנס פלייס|דובנוב 8|דומינוס (Domino's)|דונה ויקטוריה (Donna Victoria)|דונה קארן (DKNY)|דיזל (DIESEL)|דינמיקה|דלתא (Delta)|דן דיל|דסיגואל|דרימי|האקט לונדון|הוגו|הודיס (Hoodies)|הוטל אינדיגו|הום סטייל (Homestyle)|הום סנטר (Home Center)|המשביר לצרכן (Hamashbir)|הפי למון|התרנגול הכחול|ואנס (VANS)|וואן פרוג'קט (ONE PROJECT)|וורט|וורקר|וילברקווין|ורדינון (VARDINON)|חצר עין כרם|טבע נאות|טוונטיפורסבן|טומי הילפיגר (Tommy Hilfiger)|טוס|טימברלנד (TIMBERLAND)|טיקטיק|טרמינל איקס (Terminal X)|טרמינל איקס אונליין|יאנגה (Yanga)|יומנגס|יוניברס|יש בשכונה|כיתן (Kitan)|כרמא|כתר|לונגצ'אמפ (LONGCHAMP)|לורד טיקטס|לי|לי קופר (Lee Cooper)|לי קופר ילדים (lee cooper kids)|לי קופר קידס|ליוויס|ללין (Laline)|לקוסט|מגה ספורט|מגה ספורט אונליין|מגנוליה|מוצצים|מייקל-קורס|מיננה (Minene)|מיננה אונליין|מיס נורי|מיסטר פרצלס (Mr. Pretzels)|מלון פולי|מלונות אפריקה ישראל|מנגו (Mango)|מר פרצלס|מרכז הלבשה|משלוחה|משלוחה אוננליין|מתאו - תל אביב|נאוטיקה (Nautica)|נאוטיקה הום|ניו ארה (NEW ERA)|ניין ווסט (NINE WEST)|נינטנדו|נעלי נמרוד (Naalei Nimrod)|נעמן|סאן גלאסס|סאקוני|סבון (Sabon)|סוויט בוקס|סולתם (SOLTAM)|סולתם-רדד|סופרדריי|סורובסקי|סטורי (Story)|סטורי אונליין|סטיב מאדן (STEVE MADDEN)|סטימצקי (Steimatzky)|סיונרה|סם אדלמן|סקוני (Saucony)|סקצ'רס (Skechers)|עגליס|ערד|פוד אפיל (Food Appeal)|פוטלוקר (Foot Locker)|פוטלוקר אונליין|פול אנד שארק|פולגת (POLGAT)|פולו ראלף לורן|פומה (Puma)|פומו - תל אביב|פוקס אונליין|פוקס גברים|פוקס הום (Fox Home)|פוקס הום אונליין|פוקס ילדים|פוקס נשים|פוקס תינוקות|פורבר 21|פטיט בטאו|פליינגטייגר (Flying Tiger)|פמינה (Femina)|פפאיה (PAPAYA)|פפאיה אונליין|פקטורי 54 (Factory 54)|פריים (FRAME)|פתאל|צ'ילדרנס פלייס (The Children's Place)|צומת ספרים (Tzomet Sfarim)|קוויקסילבר (Quiksilver)|קונברס (Converse)|קונדטוריית שני|קטאלייה|קיקו מילאנו (KIKO)|קלארינס|קלוין קליין|קסטרו אונליין|קסטרו גברים|קסטרו הום (CASTRO HOME)|קסטרו הום אונליין|קסטרו ילדים|קסטרו נשים|קפה קפה (Cafe Cafe)|קפית במושבה - ירושלים|קראון פלזה|קרטרס (Carter's)|קרייזי ליין|רובי ביי (RUBY BAY)|ריבר|ריפליי (REPLAY)|ריקושט (RIKUSHET)|רנגלר|רנואר (Renuar)|שגב|שואו אוף|שופרסל אונליין|שופרסל אקספרס|שופרסל דיל|שופרסל שלי|שוקולולו|שילב|שיפודי אווזי - התקווה תל אביב|שקם אלקטריק|שר ספא|תיק תיקים|4שף|4CHEF|AFI HOTELS|AGADIR|AGALEASE BABY|AGENDA|AHAVA KTANA|ALUF SPORT|AMOR|ARAD|ARISTO SHMAT|ARKIA|ARMANI EXCHANGE|AUTODEPOT|AVAZI IN THE TIKVAH - TEL AVIV|B.UNIQUE|BABYSTAR|BAR ITALY|BE PHARM|BETILI|BIGUD|BODY SHOP|BOGART|BONITA DE MAS|BOSS|BROWNIE|CALVIN KLEIN|CASTRO CHILDRENS|CASTRO HOME ONLINE|CASTRO MANS|CASTRO ONLINE|CASTRO WAMENS|CATTLEYA|CHOCO LULU|CLARINS|CRAZY LINE|CROWNE PLAZA|DAN DIL|DESIGUAL|DINAMICA|DRARME|DUBNOV 8|EMPORIO ARMANI|FATAL|FOKS KIDS|FOOT LOCKER ONLINE|FOREVER 21|FOX BABY|FOX HOME ONLINE|FOX MEN|FOX ONLINE|FOX WOMEN|G CONCEPT STORE|GABY'S|GETPRO|GOLBARY|GOLDA|GOOD MARKT|GORILLA|GUESS|GUSTINO|H&M HOME|H&O|H&O BRANS COLLECTION|HACKETT LONDON|HAPPY LEMON|HATZAR EIN KAREM|HOTEL INDIGO|HUGO|HUMOMGOUS|ID DESIGN|ING|KAFIT IN THE MOSHAVA - JERUSALEM|KARMA EINKAREM|KETER|LA VACA LOCA|LACOSTE|LEE|LEVIS|LORD|MAGNOLIA|MASHBIR|MATTEO - TEL AVIV|MEGA SPORT|MEGA SPORT ONLINE|MERKAZ HALBASHA|MICHAEL KORS|MINENE ONLINE|MISHLOCHA|MISHLOCHA ONLINE|MISS NORI|MOTSESIM|NAAMAN|NAUTICA HOME|NIMROD SHOES|NINTENTO|NYOU|ON|ORIGINALS|OSHKOSH|PAPAYA ONLINE|PAUL&SHARK|PETIT BATEAU|POLI HOTEL|POLO RALPH LAUREN|POMO - TEL AVIV|PUZZLE BURGER|RIVER|RUBY BUY|SAM EDELMAN|SAYONARA|SEGEV|SHANY CULTURE OF BAKING|SHARE SPA|SHEKEM-ELECTRIC|SHILAV|SHOW OFF|SHUFERSAL DEAL|SHUFERSAL EXPRESS|SHUFERSAL ONLINE|SHUFERSAL SHELI|STIEMATZKY|STORY ONLINE|SUN GLUSSES|SUPERDRY|SWAROVSKI|SWEET BOX|TERMINAL X ONLINE|TEVA NAOT|THE BLUE ROOSTER|TIKHATIKIM|TIKTIK|TOUS|TWENTYFOURSEVEN|UNIVERSE|URBAN|VERT|VILEBREQUIN|WORKER|WRANGLER|XI MOBIITY|YESH BASHCHUNA|YVES ROCHER ONLINE";
 const cleanNum=v=>String(v||"").trim().replace(/\s+/g," ");
 const fmtNum=v=>/^[\d\s-]+$/.test(v)&&v.replace(/\D/g,"").length>6?v.replace(/\D/g,"").replace(/(\d{4})(?=\d)/g,"$1 "):v;
 /* חלון אישור בתוך הדף (confirm/alert של הדפדפן לא תמיד נפתחים בתוך האפליקציה) */
@@ -708,14 +721,16 @@ function copyText(t){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast("הועתק"),fallback);else fallback();
 }
 const editBtns=m=>`<div class="acts"><button class="btn lite" type="button" data-edit="${m.id}">עריכה</button><button class="btn del" type="button" data-del="${m.id}">מחיקה</button></div>`;
-function mineCard(m,withActs){
+function mineCard(m,withActs,q){
   const st=(m.stores||[]).join(", ");
+  const tav=q&&kindOf(m)==="tavzahav"?tavStore(q):"";
   const used=m.bal!==""&&Number(m.bal)<=0;
   const tag=expired(m)?`<span class="tag t-old">פג תוקף</span>`:used?`<span class="tag t-old">נוצל</span>`:`<span class="tag t-mine">${m.owner?"של "+esc(m.owner):"שלי"}</span>`;
   return `<article class="mine" data-id="${m.id}"><div>
     <div class="meta">${tag}${kindOf(m)?`<span class="tag t-pl">${esc(KINDS[kindOf(m)][0])}</span>`:""}${m.exp?`<span class="tag t-pl">עד ${esc(fmtDate(m.exp))}</span>`:""}</div>
     <h3 class="brand">${esc(m.name)}</h3>
     ${st?`<p class="what">מממשים ב: ${esc(st)}</p>`:""}
+    ${tav?`<p class="what">תו הזהב מתקבל ב: ${esc(tav)} (לפי הרשימה מ-${TAV_DATE})</p>`:""}
     ${m.num?`<div class="num"><span class="lbl">מספר</span><b>${esc(fmtNum(m.num))}</b><button class="mini" type="button" data-copy="num" data-cid="${m.id}">העתקה</button></div>`:""}
     ${m.code?`<div class="num"><span class="lbl">CVV</span><b data-code="${m.id}">•••</b><button class="mini" type="button" data-reveal="${m.id}">הצגה</button><button class="mini" type="button" data-copy="code" data-cid="${m.id}">העתקה</button></div>`:""}
     ${m.note?`<p class="note">${esc(m.note)}</p>`:""}
@@ -1057,7 +1072,7 @@ function mallRender(m,s){
     const coupons=mineMatch(norm(st.name)).filter(c=>!seenM.has(c.id));
     if(!bens.length&&!coupons.length)continue;
     bens.forEach(b=>seenB.add(b.id));coupons.forEach(c=>seenM.add(c.id));
-    out.push(`<p class="sec">${esc(st.name)}</p>${coupons.map(c=>mineCard(c,false)).join("")}${bens.map(card).join("")}`);
+    out.push(`<p class="sec">${esc(st.name)}</p>${coupons.map(c=>mineCard(c,false,norm(st.name))).join("")}${bens.map(card).join("")}`);
   }
   $("#mall-res").innerHTML=out.length?out.join(""):`<div class="empty">אין כרגע הטבות מהמועדונים שלכם בחנויות ${esc(m.name)} שברשימה שלנו. אפשר להפעיל עוד מועדונים במסך "המועדונים שלי".</div>`;
   mallStatus(out.length?`הטבות ב${m.name}`:"");
